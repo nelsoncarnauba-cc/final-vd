@@ -1,0 +1,768 @@
+<!doctype html><html lang="pt-BR"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%232a78d6%22/%3E%3C/svg%3E">
+    <meta name="description" content="Energia como arma: quem ganha, quem paga e quem manda nas guerras Rússia × Ucrânia e EUA × Irã. Sete visões coordenadas com dados da ANP e do Brent.">
+    <style type="text/css">/* Copyright 2025 Observable, Inc. */
+
+:root {
+  --serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+  --sans-serif: "Inter Variable", ui-sans-serif, sans-serif;
+  --monospace: "Spline Sans Mono Variable", Menlo, Consolas, monospace;
+  --monospace-font: 14px/1.5 var(--monospace);
+  --max-width: calc(1024px - 4 * 16px); /* max-w-5xl p-4 */
+}
+
+html {
+  font: 17px/1.5 var(--serif);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: var(--theme-background);
+  color: var(--theme-foreground);
+  margin: 16px 0;
+  padding: 16px 24px;
+}
+
+body > main {
+  margin: auto;
+  max-width: var(--max-width);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--theme-foreground-alt);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  text-wrap: balance;
+}
+
+h2 + p,
+h3 + p,
+h4 + p,
+h2 + table,
+h3 + table,
+h4 + table {
+  margin-top: 0;
+}
+
+.observablehq:first-of-type h1 + h2 {
+  color: var(--theme-foreground);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: normal;
+  margin-bottom: 1rem; /* see h2 ~ p */
+}
+
+a[href] {
+  color: var(--theme-foreground-focus);
+  text-decoration: none;
+}
+
+a[href]:hover,
+a[href]:focus {
+  text-decoration: underline;
+}
+
+pre,
+code,
+tt {
+  font-family: var(--monospace);
+  font-size: 82.35294117%; /* from 17px to 14px */
+}
+
+pre code,
+figcaption code {
+  font-size: inherit;
+}
+
+pre[data-language] {
+  position: relative;
+}
+
+pre[data-language]::before {
+  content: attr(data-language);
+  position: sticky;
+  top: 0;
+  left: 0;
+  height: 0;
+  display: block;
+  text-align: right;
+  margin-right: -4px;
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 21px;
+  color: var(--theme-foreground-muted);
+}
+
+h1 code,
+h2 code,
+h3 code,
+h4 code,
+h5 code,
+h6 code {
+  font-size: 88.235294117%; /* from 17px to 15px */
+}
+
+h2[id] a[href],
+h3[id] a[href] {
+  color: inherit;
+}
+
+pre {
+  line-height: 1.5;
+}
+
+img {
+  max-width: 100%;
+}
+
+p,
+table,
+figure,
+figcaption,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.katex-display {
+  max-width: 640px;
+}
+
+blockquote,
+ol,
+ul {
+  max-width: 600px;
+}
+
+blockquote {
+  margin: 1rem 1.5rem;
+}
+
+ul,
+ol {
+  padding-left: 28px;
+}
+
+hr {
+  height: 1px;
+  margin: 1rem 0;
+  padding: 1rem 0;
+  border: none;
+  background: no-repeat center/100% 1px
+    linear-gradient(to right, var(--theme-foreground-faintest), var(--theme-foreground-faintest));
+}
+
+pre {
+  background-color: var(--theme-background-alt);
+  border-radius: 4px;
+  margin: 1rem -1rem;
+  min-height: 1.5em;
+  padding: 4px 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+  box-sizing: border-box;
+}
+
+pre > code:only-child {
+  display: block;
+  width: fit-content;
+}
+
+input:not([type]),
+input[type="email"],
+input[type="number"],
+input[type="password"],
+input[type="range"],
+input[type="search"],
+input[type="tel"],
+input[type="text"],
+input[type="url"] {
+  width: 240px;
+}
+
+input,
+canvas,
+button {
+  vertical-align: middle;
+}
+
+button,
+input,
+textarea {
+  accent-color: var(--theme-foreground-focus);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 13px/1.2 var(--sans-serif);
+}
+
+table pre,
+table code,
+table tt {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+th > pre:only-child,
+td > pre:only-child {
+  margin: 0;
+  padding: 0;
+}
+
+th {
+  color: var(--theme-foreground);
+  text-align: left;
+  vertical-align: bottom;
+}
+
+td {
+  color: var(--theme-foreground-alt);
+  vertical-align: top;
+}
+
+th,
+td {
+  padding: 3px 6.5px 3px 0;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+tr:not(:last-child) {
+  border-bottom: solid 1px var(--theme-foreground-faintest);
+}
+
+thead tr {
+  border-bottom: solid 1px var(--theme-foreground-fainter);
+}
+
+tfoot tr:first-child {
+  border-top: solid 1px var(--theme-foreground-fainter);
+}
+
+figure,
+table {
+  margin: 1rem 0;
+}
+
+figure img {
+  max-width: 100%;
+}
+
+figure > h2,
+figure > h3 {
+  font-family: var(--sans-serif);
+}
+
+figure > h2 {
+  font-size: 20px;
+}
+
+figure > h3 {
+  font-size: 16px;
+  font-weight: normal;
+}
+
+figcaption {
+  font: small var(--sans-serif);
+  color: var(--theme-foreground-muted);
+}
+.observablehq--collapsed,
+.observablehq--expanded.observablehq--inspect a {
+  cursor: pointer;
+}
+
+.observablehq--caret {
+  margin-right: 4px;
+  vertical-align: baseline;
+}
+
+.observablehq--field {
+  text-indent: -1rem;
+  margin-left: 1rem;
+}
+
+.observablehq--inspect {
+  font: var(--monospace-font);
+  overflow-x: auto;
+  white-space: pre;
+  display: block;
+  padding: 2px 0;
+}
+
+.observablehq--inspect.observablehq--import {
+  white-space: normal;
+}
+
+.observablehq--inspect::-webkit-scrollbar {
+  display: none;
+}
+
+.observablehq--error .observablehq--inspect {
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+.observablehq--string-expand {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 80%;
+  background: var(--theme-background-alt);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.observablehq--keyword {
+  color: var(--syntax-keyword);
+}
+
+.observablehq--index,
+.observablehq--key {
+  color: var(--syntax-definition);
+}
+
+.observablehq--symbol,
+.observablehq--regexp,
+.observablehq--string {
+  color: var(--syntax-string);
+}
+
+.observablehq--undefined,
+.observablehq--null {
+  color: var(--syntax-keyword);
+}
+
+.observablehq--prototype-key {
+  color: var(--syntax-comment);
+}
+
+.observablehq--bigint,
+.observablehq--boolean,
+.observablehq--date,
+.observablehq--forbidden,
+.observablehq--number {
+  color: var(--syntax-literal);
+}
+
+.observablehq--error {
+  color: var(--theme-error);
+}
+
+.observablehq--cell {
+  position: relative;
+  margin: 17px 0;
+  min-height: 1px; /* prevent margin collapse when empty */
+}
+.tok-link {
+  color: var(--syntax-link);
+}
+
+.tok-strong {
+  font-weight: 600;
+}
+
+.tok-emphasis {
+  font-style: italic;
+}
+
+.tok-keyword {
+  color: var(--syntax-keyword);
+}
+
+.tok-atom {
+  color: var(--syntax-atom);
+}
+
+.tok-literal {
+  color: var(--syntax-literal);
+}
+
+.tok-string {
+  color: var(--syntax-string);
+}
+
+.tok-comment {
+  color: var(--syntax-comment);
+}
+
+.tok-invalid {
+  color: var(--syntax-invalid);
+}
+
+.tok-variable {
+  color: var(--syntax-variable);
+}
+
+.tok-definition {
+  color: var(--syntax-definition);
+}
+
+.tok-meta {
+  color: var(--syntax-meta);
+}
+.plot-d6a7b5 {
+  --plot-background: var(--theme-background);
+}
+
+p .plot-d6a7b5 {
+  display: inline-block;
+}
+
+/* allow an empty cell to disappear completely */
+.observablehq--cell:empty {
+  min-height: 0;
+}
+
+/* nudge a pinned cell’s source up under non-empty output */
+.observablehq--cell:not(:empty) + pre {
+  margin-top: -11px;
+}
+      /* inter-cyrillic-ext-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2) format('woff2-variations');
+  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+/* inter-cyrillic-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/inter-cyrillic-wght-normal-DqGufNeO.woff2) format('woff2-variations');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+/* inter-greek-ext-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/inter-greek-ext-wght-normal-DlzME5K_.woff2) format('woff2-variations');
+  unicode-range: U+1F00-1FFF;
+}
+
+/* inter-greek-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/inter-greek-wght-normal-CkhJZR-_.woff2) format('woff2-variations');
+  unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+/* inter-vietnamese-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2) format('woff2-variations');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+
+/* inter-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* inter-latin-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./assets/inter-latin-wght-normal-Dx4kXJAl.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+      /* source-serif-4-cyrillic-ext-wght-normal */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-cyrillic-ext-wght-normal-DHTKMUil.woff2) format('woff2-variations');
+  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+/* source-serif-4-cyrillic-wght-normal */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-cyrillic-wght-normal-B1g8a0vD.woff2) format('woff2-variations');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+/* source-serif-4-greek-wght-normal */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-greek-wght-normal-BpXpdlRW.woff2) format('woff2-variations');
+  unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+/* source-serif-4-vietnamese-wght-normal */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-vietnamese-wght-normal-BsaNuasd.woff2) format('woff2-variations');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+
+/* source-serif-4-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-latin-ext-wght-normal-BVZ5su8S.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* source-serif-4-latin-wght-normal */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+      /* source-serif-4-cyrillic-ext-wght-italic */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-cyrillic-ext-wght-italic-y6hTrs-Y.woff2) format('woff2-variations');
+  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+/* source-serif-4-cyrillic-wght-italic */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-cyrillic-wght-italic-CRzqOTyj.woff2) format('woff2-variations');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+/* source-serif-4-greek-wght-italic */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-greek-wght-italic-CUp-f2uw.woff2) format('woff2-variations');
+  unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+/* source-serif-4-vietnamese-wght-italic */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-vietnamese-wght-italic-D3EGHrWW.woff2) format('woff2-variations');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+
+/* source-serif-4-latin-ext-wght-italic */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-latin-ext-wght-italic-B_cmBfNX.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* source-serif-4-latin-wght-italic */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(./assets/source-serif-4-latin-wght-italic-B-rCj6ir.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+      /* spline-sans-mono-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Spline Sans Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url(./assets/spline-sans-mono-latin-ext-wght-normal-Dh0aNLWd.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* spline-sans-mono-latin-wght-normal */
+@font-face {
+  font-family: 'Spline Sans Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url(./assets/spline-sans-mono-latin-wght-normal-DlaB5ohX.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+    </style>
+  <meta name="generator" content="Observable Notebook Kit v2.12.0"><title>Energia como arma</title>  <script type="module" crossorigin src="./assets/index-WWlVkHxq.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-ZhohuXi3.css">
+</head>
+  <body>
+    <main><div id="cell-10" class="observablehq observablehq--cell"><div><div class="capa" id="topo">
+<h1>Energia como arma</h1>
+<h2 id="quem-ganha-quem-paga-e-quem-manda-nas-guerras-russia-ucrania-e-eua-ira" tabindex="-1"><a href="#quem-ganha-quem-paga-e-quem-manda-nas-guerras-russia-ucrania-e-eua-ira">Quem ganha, quem paga e quem manda nas guerras Rússia × Ucrânia e EUA × Irã</a></h2>
+<p class="assinatura">Nelson Carnaúba · Projeto final de Visualização de Dados · Pós-Graduação 2026.2</p>
+</div>
+<div class="narrativa">
+<p>Em , o barril de Brent chegou a US$ , acima do pico da guerra da Ucrânia (US$ , em ). São duas guerras — Rússia × Ucrânia, desde fevereiro de 2022, e EUA × Irã, com a guerra de 12 dias em junho de 2025 e a guerra aberta desde 28 de fevereiro de 2026 —, mas um único mercado de energia. Esta página pergunta <strong>quem ganhou</strong> com a reconfiguração dos fluxos de petróleo e gás, <strong>quem pagou</strong> os choques, <strong>por quais instrumentos</strong> as potências agiram e <strong>qual é o lugar do Brasil</strong>.</p>
+<p>A lente é crítica — a interdependência armada de Farrell e Newman, o novo imperialismo de Harvey e a teoria da dependência de Marini —, mas cada tese é tratada como hipótese que os dados podem derrubar. Os marcadores no texto separam o que é <span class="tag dado">dado</span>, o que é <span class="tag inferencia">inferência</span> e o que é <span class="tag hipotese">hipótese</span>.</p>
+</div></div></div><div id="cell-20" class="observablehq observablehq--cell"></div><div id="cell-30" class="observablehq observablehq--cell"></div><div id="cell-40" class="observablehq observablehq--cell"></div><div id="cell-50" class="observablehq observablehq--cell"></div><div id="cell-60" class="observablehq observablehq--cell"></div><div id="cell-70" class="observablehq observablehq--cell"></div><div id="cell-80" class="observablehq observablehq--cell"></div><div id="cell-90" class="observablehq observablehq--cell"></div><div id="cell-100" class="observablehq observablehq--cell"><div><div class="como-usar narrativa">
+<p><strong>Como usar.</strong> As sete visões compartilham um só estado, controlado pela barra no topo: energético, anos comparados, país, tipos de ação e período. Clique num país em qualquer gráfico para destacá-lo em todos; arraste sobre a linha do Brent, no capítulo 3, para escolher um período; arraste sobre os eixos das coordenadas paralelas, no capítulo 2, para filtrar países no mapa, na dispersão e nas barras. Os botões com seta ajustam o estado para a leitura de cada hipótese. O <strong>modo exploração</strong>, na barra, esconde o texto e deixa só as visões.</p>
+</div></div></div><div id="cell-200" class="observablehq observablehq--cell"><div><div class="capitulo" id="quem-ganha">
+<h2 id="-1-quem-ganha" tabindex="-1"><a href="#-1-quem-ganha">1. Quem ganha</a></h2>
+</div>
+<div class="narrativa">
+<p><span class="tag hipotese">hipótese</span> <strong>H1 — Interdependência armada.</strong> A ruptura entre Rússia e Europa trocou a dependência europeia do gás russo pela do gás natural liquefeito (GNL) americano, depois consolidada no acordo de julho de 2025: tarifa de 15% sobre produtos europeus em troca do compromisso de comprar cerca de US$ 750 bilhões em energia dos EUA em três anos.</p>
+<p><span class="tag dado">dado</span> Entre 2021 e 2025, o saldo de gás (produção menos consumo) dos EUA subiu de  para  bilhões de m³ (), e o da Rússia caiu de  para  (). No mesmo período, os países europeus discriminados na Tabela 1.8 da ANP, sem a Noruega, consumiram  bilhões de m³ a menos (). Os saldos da Noruega e do Catar subiram  e  bilhões de m³.</p>
+<p><span class="tag inferencia">inferência</span> Pelo critério de refutação da própria H1, o resultado é desfavorável a ela: o corte de demanda europeu ( bilhões de m³) foi maior que o aumento do saldo americano (). O GNL dos EUA ocupou parte do espaço do gás russo, não a maior parte. O acordo de 2025 mostra a intenção de consolidar a nova dependência; só os volumes de 2026 dirão se ela se concretizou. Os dados da ANP não trazem a origem das importações da UE, então este é um teste de ordem de grandeza.</p>
+<p><span class="tag hipotese">hipótese</span> <strong>H3 — Sanções seletivas.</strong> As sanções redirecionaram a oferta em vez de retirá-la, e foram suspensas quando o preço ameaçou a economia americana.</p>
+<p><span class="tag dado">dado</span> Entre 2021 e 2025, o saldo de petróleo da Rússia variou ; o do Irã, ; e o da Venezuela, . O consumo de petróleo da China cresceu , e o da Índia, .</p>
+<p><span class="tag inferencia">inferência</span> Nenhum dos três grandes alvos de sanções perdeu saldo exportador de forma relevante, e os dois maiores importadores da Ásia ampliaram o consumo. A primeira parte de H3 não é refutada pelos volumes. A segunda — a suspensão das sanções quando o preço subiu — é testada na linha do tempo do capítulo 3.</p>
+</div></div></div><div id="cell-210" class="observablehq observablehq--cell"></div><div id="cell-215" class="observablehq observablehq--cell"></div><div id="cell-220" class="observablehq observablehq--cell"></div><div id="cell-230" class="observablehq observablehq--cell"></div><div id="cell-250" class="observablehq observablehq--cell"></div><div id="cell-260" class="observablehq observablehq--cell"></div><div id="cell-270" class="observablehq observablehq--cell"><div><div class="caixas narrativa">
+<div class="caixa">
+<p><strong>O que refutaria estas hipóteses?</strong> H1 cai se a substituição do gás russo tiver vindo sobretudo de Noruega, Catar ou corte de demanda — e o corte de demanda pesou mais que o GNL americano. H3 cai se os saldos dos países sancionados tiverem caído de forma relevante — e não caíram.</p>
+</div>
+<div class="caixa">
+<p><strong>Leituras concorrentes.</strong> <em>Realista:</em> toda potência hegemônica protege rotas e mercados; nada aqui é específico dos EUA. <em>De mercado:</em> o boom do xisto americano é anterior às guerras e responde a preço e tecnologia. <em>Agência dos demais atores:</em> foi a Rússia que invadiu a Ucrânia e cortou o gás, e foi o Irã que fechou Ormuz.</p>
+</div>
+</div></div></div><div id="cell-300" class="observablehq observablehq--cell"><div><div class="capitulo" id="quem-paga">
+<h2 id="-2-quem-paga" tabindex="-1"><a href="#-2-quem-paga">2. Quem paga</a></h2>
+</div>
+<div class="narrativa">
+<p><span class="tag hipotese">hipótese</span> <strong>H4 — Custo assimétrico.</strong> Importadores líquidos pagam o choque, e exportadores com rota livre são compensados.</p>
+<p><span class="tag dado">dado</span> A renda estimada multiplica o saldo de petróleo de cada ano pela diferença entre o Brent médio do ano e o de 2021. Somada de 2022 a 2025, ela dá  à Arábia Saudita,  à Rússia e  ao Canadá, e tira  da China,  da Índia e  do Japão. Os EUA ficam perto de zero (): ainda importavam em 2022, o ano de preço mais alto, e só passaram a exportar em 2023.</p>
+<p><span class="tag inferencia">inferência</span> A estimativa mostra a assimetria, mas não pode testá-la: como a renda é o próprio saldo multiplicado pela variação do preço, exportadores sempre “ganham” quando o preço sobe. Por isso a dispersão ③ não cruza mais saldo com ganho — a relação seria uma reta por construção — e passou a comparar o saldo antes e depois. Um teste independente de H4 exige receitas efetivas, como o valor exportado no UN Comtrade, que incorpora os descontos do petróleo sancionado.</p>
+<p><span class="tag hipotese">hipótese</span> <strong>H6 — China como alvo indireto (exploratória).</strong> O bloqueio ao Irã e o fechamento de Ormuz pesam mais sobre a China, maior importadora líquida, do que sobre os EUA, hoje exportadores líquidos.</p>
+<p><span class="tag dado">dado</span> Em 2025, o saldo de petróleo da China foi de  milhões de b/d, e o dos EUA, de +. O déficit chinês cresceu  desde 2021.</p>
+<p><span class="tag inferencia">inferência</span> A exposição é assimétrica, mas H6 continua exploratória: sem a origem das importações chinesas (UN Comtrade) e sem os volumes de 2026, não dá para medir quanto do petróleo que passa por Ormuz ia para a China.</p>
+</div></div></div><div id="cell-310" class="observablehq observablehq--cell"></div><div id="cell-315" class="observablehq observablehq--cell"></div><div id="cell-320" class="observablehq observablehq--cell"></div><div id="cell-330" class="observablehq observablehq--cell"></div><div id="cell-340" class="observablehq observablehq--cell"></div><div id="cell-350" class="observablehq observablehq--cell"></div><div id="cell-360" class="observablehq observablehq--cell"><div><div class="caixas narrativa">
+<div class="caixa">
+<p><strong>O que refutaria estas hipóteses?</strong> H4 cai se não houver relação entre posição líquida e ganho — o que a estimativa contábil, por construção, não consegue mostrar; o teste depende de receitas efetivas. H6 cai se a China tiver reduzido a dependência do petróleo que passa por Ormuz, o que exige os dados de origem das importações.</p>
+</div>
+<div class="caixa">
+<p><strong>Leituras concorrentes.</strong> <em>De mercado:</em> a alta de preço premia quem produz, seja qual for a política; a assimetria não precisa de intenção. <em>Realista:</em> a China diversifica fornecedores (Rússia, Irã com desconto) justamente para reduzir essa exposição.</p>
+</div>
+</div></div></div><div id="cell-400" class="observablehq observablehq--cell"><div><div class="capitulo" id="quem-manda">
+<h2 id="-3-quem-manda" tabindex="-1"><a href="#-3-quem-manda">3. Quem manda</a></h2>
+</div>
+<div class="narrativa">
+<p><span class="tag hipotese">hipótese</span> <strong>H2 — Continuidade de Estado, mudança de método.</strong> A expansão exportadora dos EUA é anterior às guerras e atravessa governos; o que muda em 2025 é o método, com a “dominância energética” como política declarada (Ordem Executiva 14213, de fevereiro de 2025) e mais ações unilaterais e bilaterais — tarifas, isenções, a cobrança anunciada para escoltar navios em Ormuz — do que multilaterais.</p>
+<p><span class="tag dado">dado</span> A produção de petróleo dos EUA cresceu  entre 2016 e 2019, no primeiro governo Trump, e  entre 2021 e 2024, no governo Biden. O saldo de gás passou de  bilhões de m³ em 2016 para + em 2025, sem quebra na troca de governo.</p>
+<p><span class="tag inferencia">inferência</span> A continuidade, primeira parte de H2, é sustentada pelos volumes (visão ②). A mudança de método depende da linha do tempo:</p>
+<p><span class="tag hipotese">hipótese</span> <strong>H3, segunda parte.</strong> As sanções foram suspensas quando o preço ameaçou a economia americana: depois de tarifar a Índia por comprar petróleo russo (agosto de 2025), os EUA liberaram essas compras em março de 2026, uma semana depois do ataque ao Irã. Os dois eventos estão no calendário abaixo.</p>
+</div></div></div><div id="cell-405" class="observablehq observablehq--cell"></div><div id="cell-410" class="observablehq observablehq--cell"></div><div id="cell-420" class="observablehq observablehq--cell"></div><div id="cell-430" class="observablehq observablehq--cell"></div><div id="cell-440" class="observablehq observablehq--cell"></div><div id="cell-445" class="observablehq observablehq--cell"></div><div id="cell-450" class="observablehq observablehq--cell"><div><div class="narrativa">
+<p><span class="tag dado">dado</span> Na amostra atual, o Brent variou em média  nos 20 pregões seguintes às ações unilaterais,  depois das negociações bilaterais e  depois das decisões multilaterais. <span class="tag inferencia">inferência</span> , mas a dispersão dentro de cada grupo é maior que a diferença entre eles, e as janelas de eventos próximos se sobrepõem. Não dá para ler essas médias como efeito de cada tipo de ação.</p>
+</div></div></div><div id="cell-460" class="observablehq observablehq--cell"></div><div id="cell-470" class="observablehq observablehq--cell"></div><div id="cell-480" class="observablehq observablehq--cell"></div><div id="cell-490" class="observablehq observablehq--cell"></div><div id="cell-495" class="observablehq observablehq--cell"><div><div class="caixas narrativa">
+<div class="caixa">
+<p><strong>O que refutaria estas hipóteses?</strong> H2 cai se a proporção de cada tipo de ação permanecer estável antes e depois de janeiro de 2025. A segunda parte de H3 cai se as sanções tiverem sido mantidas nos momentos de preço alto — a isenção à Índia em março de 2026, uma semana depois do ataque ao Irã, aponta na direção contrária.</p>
+</div>
+<div class="caixa">
+<p><strong>Leituras concorrentes.</strong> <em>Realista:</em> a guerra aberta de 2026 produziria ações unilaterais e negociações sob qualquer governo; a mudança pode ser do contexto, não do método. <em>Institucional:</em> o multilateralismo energético (AIE, G7) segue ativo — a maior liberação de estoques da história, em março de 2026, foi multilateral.</p>
+</div>
+</div></div></div><div id="cell-500" class="observablehq observablehq--cell"><div><div class="capitulo" id="brasil">
+<h2 id="-4-o-lugar-do-brasil" tabindex="-1"><a href="#-4-o-lugar-do-brasil">4. O lugar do Brasil</a></h2>
+</div>
+<div class="narrativa">
+<p><span class="tag hipotese">hipótese</span> <strong>H5 — Brasil na periferia.</strong> O Brasil amplia a exportação de óleo cru e segue importando derivados, sobretudo diesel, comprado dos dois lados dos conflitos; a tarifa americana de 50% sobre produtos brasileiros (julho de 2025) isentou petróleo e derivados.</p>
+<p><span class="tag dado">dado</span> A exportação líquida de petróleo foi multiplicada por  entre 2016 e 2025. Entre 2021 e 2025, a produção cresceu , mas a capacidade de refino ficou praticamente parada ( para  mil b/d). Em 2025,  do diesel ofertado no país era importado, o maior nível da série;  desse diesel veio da Rússia e , dos EUA.</p>
+<p><span class="tag inferencia">inferência</span> O resultado é misto. A importação líquida de derivados caiu  desde 2021, o que contraria H5; a de diesel subiu , o que a sustenta. Como o refino não acompanhou a extração, o critério de refutação não é atingido. No Sankey abaixo, o país compra cerca de  mil b/d de diesel e vende cerca de  mil b/d de óleo cru — inclusive para os mesmos EUA e a mesma Índia que lhe vendem diesel.</p>
+</div></div></div><div id="cell-510" class="observablehq observablehq--cell"></div><div id="cell-520" class="observablehq observablehq--cell"></div><div id="cell-530" class="observablehq observablehq--cell"></div><div id="cell-540" class="observablehq observablehq--cell"><div><div class="caixas narrativa">
+<div class="caixa">
+<p><strong>O que refutaria esta hipótese?</strong> H5 cai se o refino crescer no ritmo da extração e a importação de derivados cair de forma sustentada. Desde 2021 o refino está parado e a importação de diesel subiu; a queda da importação líquida de derivados, porém, é um sinal na direção contrária.</p>
+</div>
+<div class="caixa">
+<p><strong>Leituras concorrentes.</strong> <em>De mercado:</em> exportar cru e importar diesel pode ser simplesmente a alocação mais barata, dado o custo de novas refinarias. <em>Política:</em> a isenção de petróleo e derivados na tarifa de 50% sugere que os EUA também dependem desse fluxo — a dependência não é de mão única.</p>
+</div>
+</div></div></div><div id="cell-600" class="observablehq observablehq--cell"><div><div class="capitulo" id="metodo">
+<h2 id="metodo-limitacoes-e-dados" tabindex="-1"><a href="#metodo-limitacoes-e-dados">Método, limitações e dados</a></h2>
+</div>
+<p><strong>Dados.</strong> Anuário Estatístico 2026 da ANP, dados abertos (2016–2025): reservas, produção e consumo de petróleo e gás, capacidade de refino e preços (Tabelas 1.1 a 1.8, com dados do <em>Statistical Review of World Energy 2026</em>, do Energy Institute) e a conta externa brasileira (Tabelas 2.43, 2.57, 2.59, 2.60 e 2.64). Petróleo em mil barris por dia (inclui LGN), exibido em milhões de b/d; gás em bilhões de m³ por ano. Brent spot diário da EIA até . Geometrias Natural Earth 1:110m. Arquivos gerados em  a partir de .</p>
+<p><strong>Transformações.</strong> Saldo líquido = produção − consumo. A ANP agrega alguns países em “Outros” ou em sub-regiões. Quando falta a produção de um país que consome ( casos no petróleo, como Japão, Coreia do Sul e Alemanha), ela é tratada como zero, o que superestima o déficit dos que produzem um pouco, como a Turquia. Quando falta o consumo de um produtor ( casos no petróleo, como Nigéria, Angola e Líbia), o saldo fica indefinido e o país sai das visões de saldo. A renda estimada é contábil: saldo × (Brent do ano − Brent do ano inicial) × 365, sem os descontos do petróleo sancionado.</p>
+<p><strong>Linha do tempo.</strong>  eventos com data, ator, conflito, instrumento e tipo de ação — <em>multilateral</em> (decisão em foro com três ou mais Estados ou em organização internacional), <em>negociação bilateral</em> e <em>ação unilateral</em> (de um Estado ou coalizão sem mandato multilateral).  vêm da proposta;  estão em rascunho de codificação e serão revisados pelo autor, com recodificação de 20% da amostra por outra pessoa e cálculo do kappa de Cohen.</p>
+<p><strong>Limitações.</strong> Os volumes param em 2025; os efeitos de 2026 aparecem só no preço. Ainda não estão incorporadas as importações de gás da UE por origem (Eurostat), as importações de petróleo da China por origem (UN Comtrade) nem o diesel de 2026 (Comex Stat): H1 é testada por ordem de grandeza, e H6 segue exploratória. A estimativa de renda não testa H4 (ver capítulo 2).</p>
+<p><strong>Mudança em relação à proposta.</strong> A dispersão ③ cruzaria saldo com ganho estimado, mas o ganho é calculado a partir do próprio saldo: os pontos cairiam numa reta por construção, e a visão não poderia refutar H4. Ela passou a comparar o saldo no início e no fim do período, que testa H1, H3 e H6.</p>
+</div></div><div id="cell-610" class="observablehq observablehq--cell"></div><div id="cell-620" class="observablehq observablehq--cell"><div><div class="fontes">
+<p><strong>Referências.</strong> ANP, <em>Anuário Estatístico 2026 — Dados Abertos</em>. EIA, <em>Brent Spot Price</em> (RBRTE), via datasets/oil-prices. Natural Earth, <em>Admin 0 — Countries, 1:110m</em>. FARRELL, H.; NEWMAN, A. L. Weaponized interdependence. <em>International Security</em>, 44(1), 2019. HARVEY, D. <em>O novo imperialismo</em>. Loyola, 2004. MARINI, R. M. <em>Dialética da dependência</em>. Vozes/CLACSO, 2000. MUNZNER, T. <em>Visualization Analysis and Design</em>. CRC Press, 2014. As fontes de cada evento estão na tabela acima.</p>
+<p><strong>Ferramentas.</strong> Observable Notebook Kit, D3.js v7 e d3-sankey; preparação dos dados em Python (pandas). Código e dados tratados abertos no repositório do projeto.</p>
+</div></div></div></main>
+  
+
+<style type="text/css">:root {
+  --syntax-link: var(--theme-foreground-focus);
+  --syntax-keyword: #e36209;
+  --syntax-atom: #032f62;
+  --syntax-literal: #6f42c1;
+  --syntax-string: #22863a;
+  --syntax-comment: var(--theme-foreground-muted);
+  --syntax-invalid: var(--theme-error);
+  --syntax-definition: #005cc5;
+  --syntax-variable: var(--theme-foreground-alt);
+  --syntax-meta: #d73a49;
+}
+
+:root {
+  --theme-background-b: color-mix(in srgb, var(--theme-foreground) 4%, var(--theme-background-a));
+  --theme-background: var(--theme-background-a);
+  --theme-background-alt: var(--theme-background-b);
+  --theme-foreground-alt: color-mix(in srgb, var(--theme-foreground) 90%, var(--theme-background-a));
+  --theme-foreground-muted: color-mix(in srgb, var(--theme-foreground) 60%, var(--theme-background-a));
+  --theme-foreground-faint: color-mix(in srgb, var(--theme-foreground) 50%, var(--theme-background-a));
+  --theme-foreground-fainter: color-mix(in srgb, var(--theme-foreground) 30%, var(--theme-background-a));
+  --theme-foreground-faintest: color-mix(in srgb, var(--theme-foreground) 14%, var(--theme-background-a));
+  --theme-error: #e7040f;
+  color-scheme: light;
+}
+
+:root {
+  --theme-foreground: #1b1e23;
+  --theme-foreground-focus: #3b5fc0;
+  --theme-background-a: #ffffff;
+}
+</style></body></html>

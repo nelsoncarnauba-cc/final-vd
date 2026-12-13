@@ -1,0 +1,1 @@
+import{default as s}from"https://esm.sh/mapbox-gl";const e=document.createElement("link");e.href="https://esm.sh/mapbox-gl/dist/mapbox-gl.css";e.rel="stylesheet";document.head.appendChild(e);export{s as default};
