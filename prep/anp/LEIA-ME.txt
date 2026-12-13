@@ -1,0 +1,13 @@
+Coloque aqui os CSVs oficiais do Anuário Estatístico ANP 2026 (dados abertos), com os nomes originais:
+
+  anuario-2026-dados_abertos-tabela1-1.csv   reservas provadas de petróleo
+  anuario-2026-dados_abertos-tabela1-2.csv   produção de petróleo
+  anuario-2026-dados_abertos-tabela1-3.csv   consumo de petróleo
+  anuario-2026-dados_abertos-tabela1-4.csv   capacidade de refino
+  anuario-2026-dados_abertos-tabela1-7.csv   produção de gás natural
+  anuario-2026-dados_abertos-tabela1-8.csv   consumo de gás natural
+  anuario-2026-dados_abertos-tabela2-57.csv  exportação de petróleo do Brasil por destino
+
+Página: https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario/anuario-estatistico-2026-dados-abertos
+
+Quando um arquivo oficial existe aqui, prep/preparar_dados.py o usa no lugar de prep/transcrito/.

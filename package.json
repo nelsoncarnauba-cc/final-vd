@@ -1,0 +1,26 @@
+{
+  "name": "energia-como-arma",
+  "private": true,
+  "type": "module",
+  "description": "Energia como arma: página com sete visões coordenadas (Observable Notebook Kit + D3).",
+  "scripts": {
+    "dev": "notebooks preview --root docs --template docs/template.html",
+    "build": "node build.mjs",
+    "dados": "python3 prep/preparar_dados.py"
+  },
+  "dependencies": {
+    "@observablehq/inputs": "^0.12.0",
+    "@observablehq/notebook-kit": "^2.12.0",
+    "d3": "^7.9.0",
+    "d3-dsv": "^3.0.1",
+    "d3-sankey": "^0.12.3",
+    "htl": "^0.3.1",
+    "topojson-client": "^3.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
