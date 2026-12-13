@@ -80,7 +80,7 @@ Os 30 eventos em `rascunho` foram pré-codificados para acelerar o trabalho e pr
 
 ## Decisões em relação à proposta
 
-- **Dispersão ③.** A proposta cruzava saldo com ganho estimado, mas o ganho é calculado a partir do próprio saldo; os pontos cairiam numa reta por construção, e a visão não poderia refutar H4. Ela passou a comparar o saldo no início e no fim do período, e a renda estimada ficou nas barras ④.
+- **Dispersão.** A proposta cruzava saldo com ganho estimado, mas o ganho é calculado a partir do próprio saldo; os pontos cairiam numa reta por construção, e a visão não poderia refutar H4. Ela passou a comparar o saldo no início e no fim do período, e a renda estimada ficou nas barras ④.
 - **Um notebook, não vários iframes.** Embutir células do observablehq.com em iframes separaria as visões em runtimes diferentes, e a coordenação entre elas deixaria de funcionar. Com o Notebook Kit, as sete visões compartilham um só estado.
 - **Narrativa guiada sem Scrollama.** Os botões com seta em cada hipótese ajustam o estado e levam à visão correspondente; o modo exploração esconde o texto.
 
