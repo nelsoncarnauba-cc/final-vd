@@ -1,0 +1,42 @@
+n_planilha,id,data,evento,tipo_autor,eua_autor,tipo_revisor,eua_revisor,tipo_final,eua_final,divergencia,decisao
+1,1,2022-02-24,Invasão da Ucrânia,unilateral,0,unilateral,0,unilateral,0,não,
+2,2,2022-03-01,AIE libera estoques,multilateral,1,multilateral,1,multilateral,1,não,
+3,12,2022-03-08,EUA proíbem petróleo russo,unilateral,1,unilateral,1,unilateral,1,não,
+4,13,2022-03-31,EUA liberam reserva estratégica,unilateral,1,unilateral,1,unilateral,1,não,
+5,14,2022-06-03,UE aprova embargo ao petróleo russo,multilateral,0,multilateral,0,multilateral,0,não,
+6,15,2022-10-05,OPEP+ corta 2 milhões de b/d,multilateral,1,multilateral,0,multilateral,0,sim,Os EUA não integram a OPEP+; ser afetado não conta como participação.
+7,3,2022-12-05,Teto de preço do G7,multilateral,1,multilateral,1,multilateral,1,não,
+8,16,2023-02-05,Teto de preço para derivados russos,multilateral,1,multilateral,1,multilateral,1,não,
+9,17,2023-04-02,Cortes voluntários da OPEP+,multilateral,0,multilateral,0,multilateral,0,não,
+10,18,2023-10-18,EUA aliviam sanções à Venezuela,bilateral,1,bilateral,1,bilateral,1,não,
+11,19,2024-01-12,EUA e Reino Unido atacam os houthis,bilateral,1,unilateral,1,unilateral,1,sim,"Ação militar conjunta sem mandato multilateral: coalizão, não negociação entre duas partes."
+12,20,2024-04-13,Irã ataca Israel,unilateral,0,unilateral,0,unilateral,0,não,
+13,21,2024-10-26,Israel ataca o Irã,unilateral,0,unilateral,0,unilateral,0,não,
+14,22,2025-01-01,Fim do trânsito de gás russo pela Ucrânia,unilateral,0,unilateral,0,unilateral,0,não,
+15,23,2025-01-10,EUA sancionam Gazprom Neft e Surgutneftegas,unilateral,1,unilateral,1,unilateral,1,não,
+16,24,2025-02-04,“Pressão máxima” sobre o Irã,unilateral,1,unilateral,1,unilateral,1,não,
+17,25,2025-04-02,"Tarifas “recíprocas”, com energia isenta",unilateral,1,unilateral,1,unilateral,1,não,
+18,4,2025-06-13,Israel ataca o Irã,unilateral,1,unilateral,0,unilateral,0,sim,"Ataque decidido e executado por Israel; os EUA entram no ataque de 22/06/2025, que é outro evento."
+19,26,2025-06-22,EUA bombardeiam instalações nucleares do Irã,unilateral,1,unilateral,1,unilateral,1,não,
+20,27,2025-06-24,Cessar-fogo Irã–Israel,bilateral,1,bilateral,1,bilateral,1,não,
+21,5,2025-07-27,Acordo UE–EUA,bilateral,1,bilateral,1,bilateral,1,não,
+22,28,2025-07-30,"Tarifa de 50% sobre o Brasil, com petróleo isento",unilateral,1,unilateral,1,unilateral,1,não,
+23,29,2025-08-06,Tarifa extra de 25% sobre a Índia,unilateral,1,unilateral,1,unilateral,1,não,
+24,30,2025-08-15,Cúpula Trump–Putin no Alasca,bilateral,1,bilateral,1,bilateral,1,não,
+25,31,2025-09-28,ONU restabelece sanções ao Irã,multilateral,0,multilateral,0,multilateral,0,não,
+26,32,2025-10-22,EUA sancionam Rosneft e Lukoil,unilateral,1,unilateral,1,unilateral,1,não,
+27,33,2025-10-23,UE aprova o 19º pacote de sanções,unilateral,0,multilateral,0,multilateral,0,sim,Decisão tomada em organização internacional (Conselho da UE).
+28,34,2026-01-03,EUA capturam Maduro,unilateral,1,unilateral,1,unilateral,1,não,
+29,6,2026-02-28,EUA e Israel atacam o Irã,multilateral,1,unilateral,1,unilateral,1,sim,"Dois Estados sem mandato multilateral: coalizão, não foro de três ou mais Estados."
+30,7,2026-03-06,Isenção dos EUA à Índia,unilateral,1,unilateral,1,unilateral,1,não,
+31,8,2026-03-11,AIE libera 400 milhões de barris,multilateral,1,multilateral,1,multilateral,1,não,
+32,9,2026-04-07,Trégua de duas semanas,bilateral,1,bilateral,1,bilateral,1,não,
+33,35,2026-04-17,Irã anuncia reabertura de Ormuz,bilateral,1,unilateral,0,unilateral,0,sim,Anúncio de um só Estado; os EUA não são parte do ato.
+34,10,2026-06-17,Protocolo de 60 dias,bilateral,1,bilateral,1,bilateral,1,não,
+35,11,2026-07-13,EUA anunciam controle de Ormuz,unilateral,1,unilateral,1,unilateral,1,não,
+36,36,2026-07-27,EUA pausam ataques ao Irã,unilateral,1,unilateral,1,unilateral,1,não,
+37,37,2026-08-25,Irã e Omã criam corredor em Ormuz,bilateral,0,bilateral,0,bilateral,0,não,
+38,38,2026-08-31,Retomada dos confrontos EUA–Irã,bilateral,1,unilateral,1,unilateral,1,sim,Confronto militar não é negociação nem acordo entre as partes.
+39,39,2026-09-30,EUA rejeitam proposta iraniana de cessar-fogo,unilateral,1,bilateral,1,unilateral,1,sim,"Propor, rejeitar ou anunciar é ato de uma só parte, mesmo dentro de uma negociação."
+40,40,2026-10-15,Irã propõe reabrir Ormuz sob condições,unilateral,0,bilateral,0,unilateral,0,sim,"Propor, rejeitar ou anunciar é ato de uma só parte, mesmo dentro de uma negociação."
+41,41,2026-11-02,Negociações Irã–Catar sobre minuta de acordo,bilateral,0,bilateral,1,bilateral,0,sim,"Negociação entre o Irã e os mediadores do Catar; segundo a fonte, os EUA não estão à mesa."

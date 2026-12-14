@@ -985,10 +985,9 @@
       const antes = base.filter((e) => e.data < corte);
       const depois = base.filter((e) => e.data >= corte);
       const parcela = (v, t) => v.filter((e) => e.tipo === t).length / v.length;
-      const rascunho = eventos.filter((e) => e.rascunho).length;
       return {
         antes, depois,
-        texto: `na versão atual (${eventos.length} eventos, ${rascunho} ainda em rascunho de codificação), as decisões multilaterais com participação dos EUA caem de ${fmtPct0(parcela(antes, "multilateral"))} das ações antes de 2025 (${antes.length} eventos) para ${fmtPct0(parcela(depois, "multilateral"))} desde janeiro de 2025 (${depois.length} eventos). O resultado é sensível ao critério de inclusão dos eventos e ao fato de 2026 ser um ano de guerra aberta, que naturalmente produz ações militares e negociações.`
+        texto: `na linha do tempo revisada (${eventos.length} eventos), as decisões multilaterais com participação dos EUA caem de ${fmtPct0(parcela(antes, "multilateral"))} das ações antes de 2025 (${antes.length} eventos) para ${fmtPct0(parcela(depois, "multilateral"))} desde janeiro de 2025 (${depois.length} eventos). Com tão poucos eventos antes de 2025, reclassificar um único deles já muda a significância estatística: é um indício, não uma prova. O resultado também é sensível ao critério de inclusão dos eventos e ao fato de 2026 ser um ano de guerra aberta, que naturalmente produz ações militares e negociações.`
       };
     })();
   </script>
@@ -1131,7 +1130,7 @@
       legenda: legenda(TIPOS.map((t) => ({tipo: t, rotulo: ROTULO_TIPO[t]}))),
       corpo: calendarioBrent({desde: calendarioCompleto ? 2016 : 2021, largura: width, invalidation}),
       rolagem: true,
-      fonte: html`Preço spot Europe Brent (EIA, série RBRTE, via datasets/oil-prices), ${meta.brent_pregoes.toLocaleString("pt-BR")} pregões de 04/01/2016 a ${fmtData(new Date(meta.brent_ultimo_pregao + "T12:00:00Z"))}. O spot pode diferir dos contratos futuros citados na imprensa. Eventos: linha do tempo do autor, ${eventos.length} registros, ${eventos.filter((e) => e.rascunho).length} em rascunho de codificação.`
+      fonte: html`Preço spot Europe Brent (EIA, série RBRTE, via datasets/oil-prices), ${meta.brent_pregoes.toLocaleString("pt-BR")} pregões de 04/01/2016 a ${fmtData(new Date(meta.brent_ultimo_pregao + "T12:00:00Z"))}. O spot pode diferir dos contratos futuros citados na imprensa. Eventos: linha do tempo do autor, ${eventos.length} registros, com a codificação revisada (ver Método).`
     })
   </script>
   <script id="440" type="module">
@@ -1332,7 +1331,7 @@
         subtitulo: `Parcela de cada tipo nas ações da linha do tempo${soEUA ? " com participação dos EUA" : ""}. H2 prevê menos decisões multilaterais a partir de 2025; é refutada se a proporção se mantiver.`,
         legenda: legenda(TIPOS.map((t) => ({tipo: t, rotulo: ROTULO_TIPO[t]}))),
         corpo: svg.node(),
-        fonte: `Linha do tempo com ${eventos.length} eventos, ${eventos.filter((e) => e.rascunho).length} em rascunho. Pelo protocolo, 20% da amostra será recodificada por outra pessoa (kappa de Cohen) antes da versão final.`
+        fonte: `Linha do tempo com ${eventos.length} eventos, codificados às cegas pelo autor e por um revisor independente (Claude Opus): kappa de Cohen de 0,72 no tipo de ação e de 0,77 na participação dos EUA. As divergências foram resolvidas pelas definições do protocolo (ver Método).`
       });
     })()
   </script>
@@ -1516,11 +1515,13 @@
 
     **Transformações.** Saldo líquido = produção − consumo. A ANP agrega alguns países em "Outros" ou em sub-regiões. Quando falta a produção de um país que consome (${comProducaoNula("petroleo").size} casos no petróleo, como Japão, Coreia do Sul e Alemanha), ela é tratada como zero, o que superestima o déficit dos que produzem um pouco, como a Turquia. Quando falta o consumo de um produtor (${semConsumo("petroleo").length} casos no petróleo, como Nigéria, Angola e Líbia), o saldo fica indefinido e o país sai das visões de saldo. A renda estimada é contábil: saldo × (Brent do ano − Brent do ano inicial) × 365, sem os descontos do petróleo sancionado.
 
-    **Linha do tempo.** ${eventos.length} eventos com data, ator, conflito, instrumento e tipo de ação — *multilateral* (decisão em foro com três ou mais Estados ou em organização internacional), *negociação bilateral* e *ação unilateral* (de um Estado ou coalizão sem mandato multilateral). ${eventos.filter((e) => e.status === "proposta").length} vêm da proposta; ${eventos.filter((e) => e.rascunho).length} estão em rascunho de codificação e serão revisados pelo autor, com recodificação de 20% da amostra por outra pessoa e cálculo do kappa de Cohen.
+    **Linha do tempo.** ${eventos.length} eventos com data, ator, conflito, instrumento e tipo de ação — *multilateral* (decisão em foro com três ou mais Estados ou em organização internacional), *negociação bilateral* e *ação unilateral* (de um Estado ou coalizão sem mandato multilateral). Os rótulos seguem o foro e a forma da decisão, não o número de Estados envolvidos: ação militar conjunta sem mandato é unilateral, e propor, rejeitar ou anunciar é ato de uma só parte. O autor codificou os ${eventos.length} eventos às cegas; um modelo de linguagem (Claude Opus, da Anthropic), que havia feito a codificação preliminar, serviu de revisor. A concordância foi substancial: kappa de Cohen de 0,72 no tipo de ação (34 de 41 eventos iguais) e de 0,77 na participação dos EUA (37 de 41). As 10 divergências foram resolvidas pelas definições do protocolo, com decisão final do autor. As duas codificações e cada decisão estão em <code>prep/codificacao_kappa.csv</code>, e <code>prep/kappa.py</code> refaz o cálculo.
 
-    **Limitações.** Os volumes param em 2025; os efeitos de 2026 aparecem só no preço. Ainda não estão incorporadas as importações de gás da UE por origem (Eurostat), as importações de petróleo da China por origem (UN Comtrade) nem o diesel de 2026 (Comex Stat): H1 é testada por ordem de grandeza, e H6 segue exploratória. A estimativa de renda não testa H4 (ver capítulo 2).
+    **Limitações.** Os volumes param em 2025; os efeitos de 2026 aparecem só no preço. Ainda não estão incorporadas as importações de gás da UE por origem (Eurostat), as importações de petróleo da China por origem (UN Comtrade) nem o diesel de 2026 (Comex Stat): H1 é testada por ordem de grandeza, e H6 segue exploratória. A estimativa de renda não testa H4 (ver capítulo 2). A independência entre as duas codificações da linha do tempo é parcial: o autor codificou descrições redigidas pelo revisor.
 
     **Mudança em relação à proposta.** A dispersão ③ cruzaria saldo com ganho estimado, mas o ganho é calculado a partir do próprio saldo: os pontos cairiam numa reta por construção, e a visão não poderia refutar H4. Ela passou a comparar o saldo no início e no fim do período, que testa H1, H3 e H6.
+
+    **Uso de IA.** A página foi construída com apoio do Claude Opus (Anthropic): leitura automatizada das tabelas da ANP, script de preparação dos dados, código das sete visões e da publicação, redação de 30 dos 41 eventos e a codificação usada como revisão no kappa. O autor definiu o tema, o recorte e a lente de análise, codificou os eventos às cegas, decidiu as divergências e responde pelo conteúdo publicado. Testes automatizados conferem erros, requisições externas e interações da página.
   </script>
   <script id="610" type="module">
     // Tabelas de dados: o equivalente acessível de cada visão

@@ -76,7 +76,9 @@ O script calcula o saldo (produção − consumo), deixa fora das visões de sal
 | `fonte`, `url` | referência e link |
 | `status` | `proposta` (os 11 da proposta), `rascunho` (a revisar) ou `revisado` |
 
-Os 30 eventos em `rascunho` foram pré-codificados para acelerar o trabalho e precisam ser conferidos (data, tipo, instrumento e fonte) antes da recodificação de 20% da amostra e do cálculo do kappa de Cohen. A página lê o arquivo a cada build: basta editar, rodar `python3 prep/preparar_dados.py` e publicar.
+Todos os 41 eventos estão `revisado`. O autor codificou o tipo de ação e a participação dos EUA às cegas, e a codificação preliminar, feita pelo Claude Opus, serviu de revisão: kappa de Cohen de 0,72 no tipo (34 de 41 iguais) e de 0,77 na participação dos EUA (37 de 41). As 10 divergências foram resolvidas pelas definições do protocolo. As duas codificações e a decisão de cada divergência estão em `prep/codificacao_kappa.csv`; `python3 prep/kappa.py` refaz o kappa e o indicador de H2.
+
+A página lê o arquivo a cada build: basta editar, rodar `python3 prep/preparar_dados.py` e publicar.
 
 ## Decisões em relação à proposta
 
