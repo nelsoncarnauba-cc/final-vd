@@ -1,0 +1,1579 @@
+<!doctype html>
+<notebook theme="air">
+  <title>Energia como arma</title>
+  <script id="10" type="text/markdown">
+    <div class="capa" id="topo">
+
+    # Energia como arma
+
+    ## Quem ganha, quem paga e quem manda nas guerras Rússia × Ucrânia e EUA × Irã
+
+    <p class="assinatura">Nelson Carnaúba · Projeto final de Visualização de Dados · Pós-Graduação 2026.2</p>
+
+    </div>
+    <div class="narrativa">
+
+    Em ${fmtDataLonga(fatos.brent.dataPico)}, o barril de Brent chegou a US$ ${fmt0(fatos.brent.pico)}, acima do pico da guerra da Ucrânia (US$ ${fmt0(fatos.brent.pico2022)}, em ${fmtMesAno(fatos.brent.dataPico2022)}). São duas guerras — Rússia × Ucrânia, desde fevereiro de 2022, e EUA × Irã, com a guerra de 12 dias em junho de 2025 e a guerra aberta desde 28 de fevereiro de 2026 —, mas um único mercado de energia. Esta página pergunta **quem ganhou** com a reconfiguração dos fluxos de petróleo e gás, **quem pagou** os choques, **por quais instrumentos** as potências agiram e **qual é o lugar do Brasil**.
+
+    A lente é crítica — a interdependência armada de Farrell e Newman, o novo imperialismo de Harvey e a teoria da dependência de Marini —, mas cada tese é tratada como hipótese que os dados podem derrubar. Os marcadores no texto separam o que é <span class="tag dado">dado</span>, o que é <span class="tag inferencia">inferência</span> e o que é <span class="tag hipotese">hipótese</span>.
+
+    </div>
+  </script>
+  <script id="20" type="module">
+    const paises = FileAttachment("data/paises.json").json();
+    const energia = FileAttachment("data/energia.json").json();
+    const precos = FileAttachment("data/precos.json").json();
+    const brasil = FileAttachment("data/brasil.json").json();
+    const meta = FileAttachment("data/metadados.json").json();
+    const mundo = FileAttachment("data/mundo-110m.json").json();
+    const eventosBrutos = FileAttachment("data/eventos.csv").csv({typed: false});
+    const brent = FileAttachment("data/brent.csv")
+      .csv({typed: false})
+      .then((linhas) => linhas.map((d) => ({data: new Date(`${d.Date}T12:00:00Z`), preco: +d.Price})));
+  </script>
+  <script id="30" type="module">
+    // ---------- constantes, cores e formatação
+    const ANOS = d3.range(2016, 2026);
+    const TIPOS = ["unilateral", "bilateral", "multilateral"];
+    const COR = {
+      exportador: "#2a78d6",
+      importador: "#e34948",
+      neutro: "#d6d4cc",
+      tinta: "#0b0b0b",
+      tinta2: "#52514e",
+      mudo: "#898781",
+      grade: "#e1e0d9",
+      eixo: "#c3c2b7",
+      superficie: "#ffffff",
+      unilateral: "#eb6834",
+      bilateral: "#6250d6",
+      multilateral: "#1baf7a"
+    };
+    const TINTA_NO_TIPO = {unilateral: "#ffffff", bilateral: "#ffffff", multilateral: "#0b0b0b"};
+    const FORMA = {unilateral: d3.symbolCircle, bilateral: d3.symbolSquare, multilateral: d3.symbolDiamond};
+    const ROTULO_TIPO = {unilateral: "ação unilateral", bilateral: "negociação bilateral", multilateral: "decisão multilateral"};
+    // rampa sequencial (azul 100→700) e faixas de preço do Brent, US$/barril
+    const RAMPA = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"];
+    const LIMIARES_BRENT = [50, 65, 80, 95, 110, 125];
+    const NOME_EN = {petroleo: "petróleo", gas: "gás natural"};
+    // os dados vêm em mil b/d (petróleo) e bilhões de m³/ano (gás); o petróleo é exibido em milhões de b/d
+    const ESCALA = {petroleo: 1 / 1000, gas: 1};
+    const UNIDADE = {petroleo: "milhões de b/d", gas: "bilhões de m³/ano"};
+    const UNIDADE_CURTA = {petroleo: "mi b/d", gas: "bi m³"};
+
+    const pt = d3.formatLocale({decimal: ",", thousands: ".", grouping: [3], currency: ["US$ ", ""], minus: "−"});
+    const fmt0 = pt.format(",.0f");
+    const fmt1 = pt.format(",.1f");
+    const fmt2 = pt.format(",.2f");
+    const fmtSinal0 = pt.format("+,.0f");
+    const fmtSinal1 = pt.format("+,.1f");
+    const fmtSinal2 = pt.format("+,.2f");
+    const fmtPct = pt.format("+.0%");
+    const fmtPct0 = pt.format(".0%");
+    const fmtPct1 = pt.format(".1%");
+    const fmtData = d3.utcFormat("%d/%m/%Y");
+    const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    const fmtDataLonga = (d) => `${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+    const fmtMesAno = (d) => `${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+    // valor de saldo/produção já convertido para a unidade de exibição
+    function fmtV(en, v, sinal = false) {
+      if (v == null || Number.isNaN(v)) return "—";
+      const x = v * ESCALA[en];
+      if (en === "petroleo") return (sinal ? fmtSinal2 : fmt2)(x);
+      return (sinal ? fmtSinal1 : fmt1)(x);
+    }
+    function fmtCurto(en, v) {
+      const x = v * ESCALA[en];
+      const a = Math.abs(x);
+      const f = en === "petroleo" ? (a >= 1 ? fmtSinal1 : fmtSinal2) : a >= 10 ? fmtSinal0 : fmtSinal1;
+      return f(x);
+    }
+    const fmtPctAbs = (v) => pt.format(".0%")(Math.abs(v));
+    const fmtBiTexto = (v) => `US$ ${fmt0(Math.abs(v))} bilhões`;
+    const fmtBi = (v) => (v == null ? "—" : `${v >= 0 ? "+" : "−"}US$ ${fmt1(Math.abs(v))} bi`);
+
+    // ---------- índices
+    const porIso = new Map(paises.map((p) => [p.iso3, p]));
+    const nome = (iso) => porIso.get(iso)?.nome ?? iso;
+    const curto = (iso) => porIso.get(iso)?.curto ?? iso;
+    const indice = d3.rollup(energia, (v) => v[0], (d) => d.en, (d) => d.iso3, (d) => d.ano);
+    const linha = (en, iso, ano) => indice.get(en)?.get(iso)?.get(ano);
+    const saldo = (en, iso, ano) => linha(en, iso, ano)?.saldo ?? null;
+    const precoAno = new Map(precos.map((d) => [d.ano, d.brent]));
+    const maxSaldo = new Map(
+      ["petroleo", "gas"].map((en) => [en, d3.max(energia, (d) => (d.en === en && d.saldo != null ? Math.abs(d.saldo) : 0))])
+    );
+    // renda estimada em US$ bilhões: soma, de t0+1 a t1, de saldo_t × (Brent_t − Brent_t0) × 365 dias.
+    // Contábil: ignora os descontos do petróleo sancionado e o gás (sem preço nas tabelas da ANP).
+    function renda(iso, t0, t1) {
+      let soma = 0;
+      for (let t = t0 + 1; t <= t1; ++t) {
+        const s = saldo("petroleo", iso, t);
+        if (s == null) return null;
+        soma += (s * (precoAno.get(t) - precoAno.get(t0)) * 365) / 1e6;
+      }
+      return soma;
+    }
+    const semConsumo = (en) =>
+      d3.sort(new Set(energia.filter((d) => d.en === en && d.saldo == null).map((d) => nome(d.iso3))), (a, b) => a.localeCompare(b, "pt"));
+    const comProducaoNula = (en) =>
+      new Set(energia.filter((d) => d.en === en && d.prod_na).map((d) => d.iso3));
+  </script>
+  <script id="40" type="module">
+    // ---------- eventos: 1º pregão, numeração cronológica e variação do Brent depois de cada um
+    const eventos = (() => {
+      const bis = d3.bisector((d) => d.data).left;
+      return d3.sort(eventosBrutos, (d) => d.data).map((e, j) => {
+        const data = new Date(`${e.data}T12:00:00Z`);
+        const i = bis(brent, data);
+        const base = brent[i - 1]?.preco;
+        const p5 = brent[i + 4]?.preco;
+        const p20 = brent[i + 19]?.preco;
+        return {
+          ...e,
+          num: j + 1,
+          data,
+          pregao: brent[i]?.data ?? null,
+          precoPregao: brent[i]?.preco ?? null,
+          eua: e.eua === "1",
+          rascunho: e.status === "rascunho",
+          var5: base && p5 ? p5 / base - 1 : null,
+          var20: base && p20 ? p20 / base - 1 : null
+        };
+      });
+    })();
+
+    // ---------- números citados no texto (2021 → 2025, calculados dos dados)
+    const fatos = (() => {
+      const s = (en, iso, a) => saldo(en, iso, a);
+      const consEuropa = (a) =>
+        d3.sum(paises.filter((p) => p.regiao === "Europa" && p.iso3 !== "NOR"), (p) => linha("gas", p.iso3, a)?.cons ?? 0);
+      const ano = (a) => brent.filter((d) => d.data.getUTCFullYear() === a);
+      const maior = (v) => d3.greatest(v, (d) => d.preco);
+      const b26 = maior(ano(2026));
+      const b22 = maior(ano(2022));
+      const ultimo = brent[brent.length - 1];
+      const preGuerra = d3.mean(brent.filter((d) => d.data >= new Date("2026-02-02") && d.data < new Date("2026-02-28")), (d) => d.preco);
+      const serie = new Map(brasil.serie.map((d) => [d.ano, d]));
+      const lBR = (a) => linha("petroleo", "BRA", a);
+      const diesel = new Map(brasil.diesel_origem_2025.map((d) => [d.iso3 || d.pais, d]));
+      const proporcaoMax = d3.greatest(brasil.serie, (d) => d.diesel_dependencia);
+      const p = (iso, a) => linha("petroleo", iso, a)?.prod;
+      return {
+        eua: {s21: s("petroleo", "USA", 2021), s25: s("petroleo", "USA", 2025), g21: s("gas", "USA", 2021), g25: s("gas", "USA", 2025),
+          g16: s("gas", "USA", 2016), p16: p("USA", 2016), p19: p("USA", 2019), p21: p("USA", 2021), p24: p("USA", 2024), p25: p("USA", 2025)},
+        rus: {s21: s("petroleo", "RUS", 2021), s25: s("petroleo", "RUS", 2025), g21: s("gas", "RUS", 2021), g25: s("gas", "RUS", 2025)},
+        irn: {s21: s("petroleo", "IRN", 2021), s25: s("petroleo", "IRN", 2025)},
+        ven: {s21: s("petroleo", "VEN", 2021), s25: s("petroleo", "VEN", 2025)},
+        chn: {s25: s("petroleo", "CHN", 2025), c21: linha("petroleo", "CHN", 2021).cons, c25: linha("petroleo", "CHN", 2025).cons, s21: s("petroleo", "CHN", 2021)},
+        ind: {c21: linha("petroleo", "IND", 2021).cons, c25: linha("petroleo", "IND", 2025).cons, s21: s("petroleo", "IND", 2021), s25: s("petroleo", "IND", 2025)},
+        nor: {g21: s("gas", "NOR", 2021), g25: s("gas", "NOR", 2025)},
+        qat: {g21: s("gas", "QAT", 2021), g25: s("gas", "QAT", 2025)},
+        europa: {c21: consEuropa(2021), c25: consEuropa(2025)},
+        brent: {pico: b26.preco, dataPico: b26.data, pico2022: b22.preco, dataPico2022: b22.data, ultimo: ultimo.preco, dataUltimo: ultimo.data, preGuerra},
+        brasil: {
+          exp16: serie.get(2016).export_liq_petroleo, exp25: serie.get(2025).export_liq_petroleo,
+          der21: serie.get(2021).import_liq_derivados, der25: serie.get(2025).import_liq_derivados,
+          dieselImp21: serie.get(2021).diesel_import, dieselImp25: serie.get(2025).diesel_import,
+          dependencia25: serie.get(2025).diesel_dependencia, dependenciaMaxAno: proporcaoMax.ano,
+          prod21: lBR(2021).prod, prod25: lBR(2025).prod, ref21: lBR(2021).ref, ref25: lBR(2025).ref,
+          rus: diesel.get("RUS").parcela, eua: diesel.get("USA").parcela,
+          dieselMilBd: d3.sum(brasil.diesel_origem_2025, (d) => d.mil_bd),
+          cruMilBd: d3.sum(brasil.cru_destino, (d) => d.mil_bd_2025)
+        },
+        renda: Object.fromEntries(["SAU", "RUS", "IRQ", "CAN", "IRN", "NOR", "BRA", "USA", "CHN", "IND", "JPN", "KOR", "DEU"].map((iso) => [iso, renda(iso, 2021, 2025)]))
+      };
+    })();
+    const varPct = (a, b) => b / a - 1;
+  </script>
+  <script id="50" type="module">
+    // ---------- estado compartilhado entre as visões (país, energético, anos, período, tipos de ação, filtro do perfil)
+    const estado = (() => {
+      const valores = {
+        pais: null,
+        energetico: "petroleo",
+        anos: [2021, 2025],
+        periodo: null,
+        tipos: new Set(TIPOS),
+        filtroPC: null
+      };
+      const avisar = d3.dispatch("mudou");
+      return {
+        get: (chave) => valores[chave],
+        set(chave, valor) {
+          if (valores[chave] === valor) return;
+          valores[chave] = valor;
+          avisar.call("mudou", null, chave, valor);
+        },
+        // ouvintes com nome: registrar de novo com o mesmo nome substitui o anterior; null remove
+        on: (nome, fn) => avisar.on(`mudou.${nome}`, fn)
+      };
+    })();
+    function observar(chave) {
+      return Generators.observe((notificar) => {
+        const nome = `obs-${chave}-${Math.random().toString(36).slice(2)}`;
+        notificar(estado.get(chave));
+        estado.on(nome, (k, v) => k === chave && notificar(v));
+        return () => estado.on(nome, null);
+      });
+    }
+    const alternarPais = (iso) => estado.set("pais", estado.get("pais") === iso ? null : iso);
+  </script>
+  <script id="60" type="module">
+    const pais = observar("pais");
+    const energetico = observar("energetico");
+    const anos = observar("anos");
+    const periodo = observar("periodo");
+    const tipos = observar("tipos");
+    const filtroPC = observar("filtroPC");
+  </script>
+  <script id="70" type="module">
+    // ---------- dica flutuante (tooltip) compartilhada
+    const dica = (() => {
+      const el = document.createElement("div");
+      el.className = "dica";
+      el.setAttribute("role", "tooltip");
+      el.hidden = true;
+      document.body.append(el);
+      invalidation.then(() => el.remove());
+      return {
+        mostrar(evento, conteudo) {
+          el.replaceChildren(conteudo);
+          el.hidden = false;
+          const alvo = evento.currentTarget?.getBoundingClientRect?.();
+          const x = evento.clientX || (alvo ? alvo.x + alvo.width / 2 : 0);
+          const y = evento.clientY || (alvo ? alvo.y + alvo.height / 2 : 0);
+          const r = el.getBoundingClientRect();
+          const esquerda = x + 16 + r.width > window.innerWidth - 8 ? x - r.width - 16 : x + 16;
+          const topo = y + 16 + r.height > window.innerHeight - 8 ? y - r.height - 12 : y + 16;
+          el.style.left = `${Math.max(8, esquerda)}px`;
+          el.style.top = `${Math.max(8, topo)}px`;
+        },
+        esconder: () => (el.hidden = true)
+      };
+    })();
+
+    // símbolo do tipo de ação (forma + cor), para legendas e controles
+    function simbolo(tipo, tamanho = 12) {
+      const s = d3.create("svg").attr("width", tamanho).attr("height", tamanho)
+        .attr("viewBox", [-tamanho / 2, -tamanho / 2, tamanho, tamanho]).attr("aria-hidden", "true").attr("class", "simbolo");
+      s.append("path").attr("d", d3.symbol(FORMA[tipo], tamanho * tamanho * 0.45)()).attr("fill", COR[tipo]);
+      return s.node();
+    }
+    function amostra({cor, forma = "circulo"}) {
+      const s = d3.create("svg").attr("width", 16).attr("height", 12).attr("viewBox", "0 0 16 12").attr("aria-hidden", "true").attr("class", "simbolo");
+      if (forma === "linha") s.append("line").attr("x1", 1).attr("x2", 15).attr("y1", 6).attr("y2", 6).attr("stroke", cor).attr("stroke-width", 2).attr("stroke-linecap", "round");
+      else if (forma === "tracejada") s.append("line").attr("x1", 1).attr("x2", 15).attr("y1", 6).attr("y2", 6).attr("stroke", cor).attr("stroke-width", 2).attr("stroke-dasharray", "4 3");
+      else if (forma === "quadrado") s.append("rect").attr("x", 3).attr("y", 1).attr("width", 10).attr("height", 10).attr("rx", 2).attr("fill", cor);
+      else if (forma === "anel") s.append("circle").attr("cx", 8).attr("cy", 6).attr("r", 4).attr("fill", "none").attr("stroke", cor).attr("stroke-width", 1.6);
+      else s.append("circle").attr("cx", 8).attr("cy", 6).attr("r", 5).attr("fill", cor);
+      return s.node();
+    }
+    function legenda(itens) {
+      return html`<div class="legenda">${itens.map((i) => html`<span class="legenda-item">${i.tipo ? simbolo(i.tipo, 12) : amostra(i)}${i.rotulo}</span>`)}</div>`;
+    }
+    function cabecalho(numero, titulo, subtitulo) {
+      return html`<div class="viz-cabecalho"><h3>${numero ? html`<span class="viz-num">${numero}</span>` : ""}${titulo}</h3>${subtitulo ? html`<p>${subtitulo}</p>` : ""}</div>`;
+    }
+    function figura({id, numero, titulo, subtitulo, legenda: leg, corpo, fonte, rolagem = false}) {
+      return html`<figure class="viz" id=${id}>
+        ${cabecalho(numero, titulo, subtitulo)}
+        ${leg ?? ""}
+        <div class=${rolagem ? "viz-corpo rolagem" : "viz-corpo"}>${corpo}</div>
+        ${fonte ? html`<figcaption>${fonte}</figcaption>` : ""}
+      </figure>`;
+    }
+    // barra com 4px de ponta arredondada no lado do valor e base reta no zero
+    function barraArredondada(x0, x1, y, h, r = 4) {
+      const w = Math.abs(x1 - x0);
+      const rr = Math.min(r, w, h / 2);
+      if (w < 0.5) return "";
+      if (x1 >= x0) return `M${x0},${y}H${x1 - rr}A${rr},${rr} 0 0 1 ${x1},${y + rr}V${y + h - rr}A${rr},${rr} 0 0 1 ${x1 - rr},${y + h}H${x0}Z`;
+      return `M${x0},${y}H${x1 + rr}A${rr},${rr} 0 0 0 ${x1},${y + rr}V${y + h - rr}A${rr},${rr} 0 0 0 ${x1 + rr},${y + h}H${x0}Z`;
+    }
+    // posiciona rótulos sem sobreposição (guloso): tenta direita, esquerda, acima, abaixo
+    function posicionarRotulos(itens, {largura, altura, fonte = 12, obstaculos = [], retangulos = []}) {
+      const caixas = [...obstaculos.map((o) => ({x0: o.x - o.r, x1: o.x + o.r, y0: o.y - o.r, y1: o.y + o.r, dono: o.dono})), ...retangulos];
+      const larguraTexto = (t) => t.length * fonte * 0.58;
+      const colide = (b, dono) =>
+        b.x0 < 2 || b.x1 > largura - 2 || b.y0 < 2 || b.y1 > altura - 2 ||
+        caixas.some((c) => c.dono !== dono && b.x0 < c.x1 && b.x1 > c.x0 && b.y0 < c.y1 && b.y1 > c.y0);
+      const feitos = [];
+      for (const it of d3.sort(itens, (d) => -d.prioridade)) {
+        const w = larguraTexto(it.texto);
+        const h = fonte + 2;
+        const opcoes = [
+          {lx: it.x + it.r + 4, ly: it.y, anchor: "start"},
+          {lx: it.x - it.r - 4, ly: it.y, anchor: "end"},
+          {lx: it.x, ly: it.y - it.r - h / 2 - 1, anchor: "middle"},
+          {lx: it.x, ly: it.y + it.r + h / 2 + 1, anchor: "middle"}
+        ];
+        for (const o of opcoes) {
+          const x0 = o.anchor === "start" ? o.lx : o.anchor === "end" ? o.lx - w : o.lx - w / 2;
+          const b = {x0, x1: x0 + w, y0: o.ly - h / 2, y1: o.ly + h / 2};
+          if (!colide(b, it.dono)) {
+            caixas.push(b);
+            feitos.push({...it, ...o});
+            break;
+          }
+        }
+      }
+      return feitos;
+    }
+    // conteúdo da dica de um país
+    function dicaPais(iso, en, t0, t1) {
+      const p = porIso.get(iso);
+      const l0 = linha(en, iso, t0);
+      const l1 = linha(en, iso, t1);
+      const s0 = l0?.saldo;
+      const s1 = l1?.saldo;
+      const variacao = s0 != null && s1 != null ? s1 - s0 : null;
+      const pct = s0 && s1 && Math.sign(s0) === Math.sign(s1) ? ` (${s0 < 0 ? "déficit " : ""}${fmtPct(Math.abs(s1) / Math.abs(s0) - 1)})` : "";
+      const r = en === "petroleo" ? renda(iso, t0, t1) : null;
+      return html`<div class="dica-titulo">${p?.nome ?? iso}${p?.sancionado ? html` <span class="selo">sancionado</span>` : ""}</div>
+        <div class="dica-sub">${NOME_EN[en]}, em ${UNIDADE[en]}</div>
+        <table>
+          <thead><tr><th></th><th>${t0}</th><th>${t1}</th></tr></thead>
+          <tbody>
+            <tr><td>Produção</td><td>${fmtV(en, l0?.prod)}</td><td>${fmtV(en, l1?.prod)}</td></tr>
+            <tr><td>Consumo</td><td>${fmtV(en, l0?.cons)}</td><td>${fmtV(en, l1?.cons)}</td></tr>
+            <tr class="forte"><td>Saldo</td><td>${fmtV(en, s0, true)}</td><td>${fmtV(en, s1, true)}</td></tr>
+          </tbody>
+        </table>
+        ${variacao != null ? html`<div>Variação do saldo: <b>${fmtV(en, variacao, true)}</b>${pct}</div>` : ""}
+        ${r != null ? html`<div>Renda estimada ${t0}→${t1}: <b>${fmtBi(r)}</b></div>` : ""}
+        ${l1?.prod_na ? html`<div class="dica-nota">Produção não discriminada na ANP: tratada como zero.</div>` : ""}
+        <div class="dica-nota">Clique para destacar em todas as visões.</div>`;
+    }
+    function dicaEvento(e) {
+      return html`<div class="dica-titulo">${simbolo(e.tipo, 11)} ${e.num}. ${e.evento}</div>
+        <div class="dica-sub">${fmtData(e.data)} · ${e.ator} · ${ROTULO_TIPO[e.tipo]} · ${e.instrumento}</div>
+        <p>${e.descricao}</p>
+        ${e.precoPregao != null ? html`<div>Brent no 1º pregão: <b>US$ ${fmt2(e.precoPregao)}</b>${e.var5 != null ? html` · 5 pregões: <b>${fmtPct(e.var5)}</b>` : ""}${e.var20 != null ? html` · 20 pregões: <b>${fmtPct(e.var20)}</b>` : ""}</div>` : ""}
+        <div class="dica-nota">Fonte: ${e.fonte}${e.rascunho ? " · codificação em rascunho, a revisar" : ""}</div>`;
+    }
+    // botão de "passo" da narrativa guiada: ajusta o estado compartilhado e rola até a visão
+    function passo(rotulo, alvo) {
+      return html`<button class="passo" type="button" onclick=${() => {
+        if (alvo.energetico) estado.set("energetico", alvo.energetico);
+        if (alvo.anos) estado.set("anos", alvo.anos);
+        if ("pais" in alvo) estado.set("pais", alvo.pais);
+        if (alvo.medida && alvo.entrada) {
+          alvo.entrada.value = alvo.medida;
+          alvo.entrada.dispatchEvent(new Event("input", {bubbles: true}));
+        }
+        if (alvo.rolar) document.querySelector(alvo.rolar)?.scrollIntoView({behavior: "smooth", block: "start"});
+      }}>${rotulo} →</button>`;
+    }
+  </script>
+  <script id="80" type="module">
+    // ---------- barra de controles fixa: um só estado para todas as visões
+    {
+      const comSaldo = new Set(energia.filter((d) => d.saldo != null).map((d) => d.iso3));
+      const opcoesPais = paises.filter((p) => comSaldo.has(p.iso3)).sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+      const barra = html`<div class="controles" role="region" aria-label="Controles da página">
+        <div class="controles-linha">
+          <a class="controles-marca" href="#topo">Energia como arma</a>
+          <button class="controles-abrir" type="button" aria-expanded="false">Controles</button>
+        </div>
+        <div class="controles-corpo">
+          <div class="ctl ctl-seg" role="radiogroup" aria-label="Energético">
+            <label><input type="radio" name="ctl-en" value="petroleo" checked> Petróleo</label>
+            <label><input type="radio" name="ctl-en" value="gas"> Gás natural</label>
+          </div>
+          <label class="ctl">Anos
+            <select name="ctl-t0" aria-label="Ano inicial">${ANOS.slice(0, -1).map((a) => html`<option value=${a} selected=${a === 2021}>${a}</option>`)}</select>
+            →
+            <select name="ctl-t1" aria-label="Ano final">${ANOS.slice(1).map((a) => html`<option value=${a} selected=${a === 2025}>${a}</option>`)}</select>
+          </label>
+          <label class="ctl">País
+            <select name="ctl-pais"><option value="">nenhum</option>${opcoesPais.map((p) => html`<option value=${p.iso3}>${p.nome}</option>`)}</select>
+          </label>
+          <div class="ctl ctl-tipos" role="group" aria-label="Tipos de ação">
+            ${TIPOS.map((t) => html`<label title=${ROTULO_TIPO[t]}><input type="checkbox" name="ctl-tipo" value=${t} checked>${simbolo(t, 12)}${t}</label>`)}
+          </div>
+          <span class="ctl ctl-estado" aria-live="polite"></span>
+          <label class="ctl ctl-modo"><input type="checkbox" name="ctl-modo"> Modo exploração</label>
+        </div>
+      </div>`;
+      const q = (s) => barra.querySelector(s);
+      const qa = (s) => [...barra.querySelectorAll(s)];
+      qa("input[name=ctl-en]").forEach((el) => el.addEventListener("change", () => estado.set("energetico", el.value)));
+      const t0 = q("select[name=ctl-t0]");
+      const t1 = q("select[name=ctl-t1]");
+      const mudarAnos = (origem) => {
+        let a = +t0.value, b = +t1.value;
+        if (a >= b) origem === t0 ? (b = a + 1) : (a = b - 1);
+        estado.set("anos", [a, b]);
+      };
+      t0.addEventListener("change", () => mudarAnos(t0));
+      t1.addEventListener("change", () => mudarAnos(t1));
+      q("select[name=ctl-pais]").addEventListener("change", (e) => estado.set("pais", e.target.value || null));
+      qa("input[name=ctl-tipo]").forEach((el) =>
+        el.addEventListener("change", () => estado.set("tipos", new Set(qa("input[name=ctl-tipo]:checked").map((c) => c.value))))
+      );
+      q("input[name=ctl-modo]").addEventListener("change", (e) => document.documentElement.classList.toggle("modo-exploracao", e.target.checked));
+      const abrir = q(".controles-abrir");
+      abrir.addEventListener("click", () => {
+        const aberta = barra.classList.toggle("aberta");
+        abrir.setAttribute("aria-expanded", aberta);
+      });
+      const rotuloEstado = q(".ctl-estado");
+      const desenharEstado = () => {
+        const itens = [];
+        const per = estado.get("periodo");
+        if (per) itens.push(html`<span class="chip">Período: ${fmtData(per[0])}–${fmtData(per[1])} <button type="button" aria-label="Limpar período" onclick=${() => estado.set("periodo", null)}>×</button></span>`);
+        const f = estado.get("filtroPC");
+        if (f) itens.push(html`<span class="chip">Perfil: ${f.size} países <button type="button" aria-label="Limpar filtro do perfil" onclick=${() => estado.set("filtroPC", null)}>×</button></span>`);
+        rotuloEstado.replaceChildren(...itens);
+      };
+      estado.on("barra", (k, v) => {
+        if (k === "pais") q("select[name=ctl-pais]").value = v ?? "";
+        if (k === "energetico") qa("input[name=ctl-en]").forEach((el) => (el.checked = el.value === v));
+        if (k === "anos") (t0.value = v[0]), (t1.value = v[1]);
+        if (k === "tipos") qa("input[name=ctl-tipo]").forEach((el) => (el.checked = v.has(el.value)));
+        if (k === "periodo" || k === "filtroPC") desenharEstado();
+      });
+      document.body.prepend(barra);
+      const medir = new ResizeObserver(() => document.documentElement.style.setProperty("--altura-controles", `${barra.offsetHeight}px`));
+      medir.observe(barra);
+      invalidation.then(() => (estado.on("barra", null), medir.disconnect(), barra.remove()));
+    }
+  </script>
+  <script id="90" type="module">
+    // ---------- três números para começar (o mesmo critério de cada capítulo: dado, com ano e fonte)
+    html`<div class="achados" role="list">
+      <div class="achado" role="listitem">
+        <div class="achado-rotulo">Saldo de petróleo dos EUA em 2025</div>
+        <div class="achado-valor">+${fmt1(fatos.eua.s25 / 1000)} <span>mi b/d</span></div>
+        <div class="achado-nota">exportador líquido; em 2021 importava ${fmt1(-fatos.eua.s21 / 1000)} mi b/d</div>
+      </div>
+      <div class="achado" role="listitem">
+        <div class="achado-rotulo">Pico do Brent em 2026</div>
+        <div class="achado-valor">US$ ${fmt0(fatos.brent.pico)}</div>
+        <div class="achado-nota">em ${fmtData(fatos.brent.dataPico)}; ${fmtPct(fatos.brent.pico / fatos.brent.preGuerra - 1)} sobre a média de fevereiro, antes da guerra</div>
+      </div>
+      <div class="achado" role="listitem">
+        <div class="achado-rotulo">Diesel importado pelo Brasil em 2025</div>
+        <div class="achado-valor">${fmtPct1(fatos.brasil.dependencia25)} <span>da oferta</span></div>
+        <div class="achado-nota">maior nível da série 2016–2025; ${fmtPct0(fatos.brasil.rus)} veio da Rússia e ${fmtPct0(fatos.brasil.eua)}, dos EUA</div>
+      </div>
+    </div>`
+  </script>
+  <script id="100" type="text/markdown">
+    <div class="como-usar narrativa">
+
+    **Como usar.** As sete visões compartilham um só estado, controlado pela barra no topo: energético, anos comparados, país, tipos de ação e período. Clique num país em qualquer gráfico para destacá-lo em todos; arraste sobre a linha do Brent, no capítulo 3, para escolher um período; arraste sobre os eixos das coordenadas paralelas, no capítulo 2, para filtrar países no mapa, na dispersão e nas barras. Os botões com seta ajustam o estado para a leitura de cada hipótese. O **modo exploração**, na barra, esconde o texto e deixa só as visões.
+
+    </div>
+  </script>
+  <script id="200" type="text/markdown">
+    <div class="capitulo" id="quem-ganha">
+
+    ## 1. Quem ganha
+
+    </div>
+    <div class="narrativa">
+
+    <span class="tag hipotese">hipótese</span> **H1 — Interdependência armada.** A ruptura entre Rússia e Europa trocou a dependência europeia do gás russo pela do gás natural liquefeito (GNL) americano, depois consolidada no acordo de julho de 2025: tarifa de 15% sobre produtos europeus em troca do compromisso de comprar cerca de US$ 750 bilhões em energia dos EUA em três anos.
+
+    <span class="tag dado">dado</span> Entre 2021 e 2025, o saldo de gás (produção menos consumo) dos EUA subiu de ${fmt0(fatos.eua.g21)} para ${fmt0(fatos.eua.g25)} bilhões de m³ (${fmtPct(varPct(fatos.eua.g21, fatos.eua.g25))}), e o da Rússia caiu de ${fmt0(fatos.rus.g21)} para ${fmt0(fatos.rus.g25)} (${fmtPct(varPct(fatos.rus.g21, fatos.rus.g25))}). No mesmo período, os países europeus discriminados na Tabela 1.8 da ANP, sem a Noruega, consumiram ${fmt0(fatos.europa.c21 - fatos.europa.c25)} bilhões de m³ a menos (${fmtPct(varPct(fatos.europa.c21, fatos.europa.c25))}). Os saldos da Noruega e do Catar subiram ${fmt0(fatos.nor.g25 - fatos.nor.g21)} e ${fmt0(fatos.qat.g25 - fatos.qat.g21)} bilhões de m³.
+
+    <span class="tag inferencia">inferência</span> Pelo critério de refutação da própria H1, o resultado é desfavorável a ela: o corte de demanda europeu (${fmt0(fatos.europa.c21 - fatos.europa.c25)} bilhões de m³) foi maior que o aumento do saldo americano (${fmt0(fatos.eua.g25 - fatos.eua.g21)}). O GNL dos EUA ocupou parte do espaço do gás russo, não a maior parte. O acordo de 2025 mostra a intenção de consolidar a nova dependência; só os volumes de 2026 dirão se ela se concretizou. Os dados da ANP não trazem a origem das importações da UE, então este é um teste de ordem de grandeza.
+
+    ${passo("Ver no mapa: gás, variação 2021→2025", {energetico: "gas", anos: [2021, 2025], pais: null, medida: "variacao", entrada: medidaMapaEntrada, rolar: "#visao-mapa"})}
+
+    <span class="tag hipotese">hipótese</span> **H3 — Sanções seletivas.** As sanções redirecionaram a oferta em vez de retirá-la, e foram suspensas quando o preço ameaçou a economia americana.
+
+    <span class="tag dado">dado</span> Entre 2021 e 2025, o saldo de petróleo da Rússia variou ${fmtPct(varPct(fatos.rus.s21, fatos.rus.s25))}; o do Irã, ${fmtPct(varPct(fatos.irn.s21, fatos.irn.s25))}; e o da Venezuela, ${fmtPct(varPct(fatos.ven.s21, fatos.ven.s25))}. O consumo de petróleo da China cresceu ${fmtPctAbs(varPct(fatos.chn.c21, fatos.chn.c25))}, e o da Índia, ${fmtPctAbs(varPct(fatos.ind.c21, fatos.ind.c25))}.
+
+    <span class="tag inferencia">inferência</span> Nenhum dos três grandes alvos de sanções perdeu saldo exportador de forma relevante, e os dois maiores importadores da Ásia ampliaram o consumo. A primeira parte de H3 não é refutada pelos volumes. A segunda — a suspensão das sanções quando o preço subiu — é testada na linha do tempo do capítulo 3.
+
+    ${passo("Ver na dispersão: petróleo, 2021→2025", {energetico: "petroleo", anos: [2021, 2025], pais: "RUS", rolar: "#visao-dispersao"})}
+
+    </div>
+  </script>
+  <script id="210" type="module">
+    // ① Mapa do saldo líquido: símbolos proporcionais (área ∝ |valor|), matiz divergente para o sinal
+    const geoPaises = topojson.feature(mundo, mundo.objects.countries);
+    function mapaSaldo({en, t0, t1, medida, pais, filtro, largura}) {
+      const altura = Math.round(largura * 0.5);
+      const proj = d3.geoEqualEarth().fitExtent([[2, 2], [largura - 2, altura - 2]], {type: "Sphere"});
+      const caminho = d3.geoPath(proj);
+      const dados = paises.flatMap((p) => {
+        if (p.lon == null) return [];
+        const s0 = saldo(en, p.iso3, t0);
+        const s1 = saldo(en, p.iso3, t1);
+        if (s0 == null || s1 == null) return [];
+        const v = medida === "saldo" ? s1 : s1 - s0;
+        if (v === 0) return [];
+        const [x, y] = proj([p.lon, p.lat]);
+        return [{p, s0, s1, v, x, y}];
+      });
+      const rMax = Math.max(16, largura / 28);
+      const raio = d3.scaleSqrt([0, maxSaldo.get(en)], [0, rMax]);
+      for (const d of dados) d.r = Math.max(1.5, raio(Math.abs(d.v)));
+      const ativo = (d) => !filtro || filtro.has(d.p.iso3);
+      const opacidade = (d) => (!ativo(d) ? 0.07 : pais && d.p.iso3 !== pais ? 0.4 : 0.82);
+
+      const svg = d3.create("svg").attr("viewBox", [0, 0, largura, altura]).attr("width", largura).attr("height", altura)
+        .attr("class", "grafico").attr("role", "img")
+        .attr("aria-label", `Mapa: ${medida === "saldo" ? `saldo de ${NOME_EN[en]} em ${t1}` : `variação do saldo de ${NOME_EN[en]} entre ${t0} e ${t1}`}, por país. Valores na tabela de dados ao fim da página.`);
+      svg.append("path").attr("d", caminho({type: "Sphere"})).attr("fill", "#f6f5f1");
+      const n3Sel = pais ? porIso.get(pais)?.iso_n3 : null;
+      svg.append("g").selectAll("path").data(geoPaises.features).join("path")
+        .attr("d", caminho).attr("fill", (f) => (n3Sel && f.id === n3Sel ? "#d6d3c8" : "#e7e5de"))
+        .attr("stroke", COR.superficie).attr("stroke-width", 0.6);
+
+      const g = svg.append("g");
+      const eventosPais = (sel) => sel
+        .on("pointerenter pointermove", (ev, d) => dica.mostrar(ev, dicaPais(d.p.iso3, en, t0, t1)))
+        .on("pointerleave blur", () => dica.esconder())
+        .on("focus", (ev, d) => dica.mostrar(ev, dicaPais(d.p.iso3, en, t0, t1)))
+        .on("click", (ev, d) => alternarPais(d.p.iso3))
+        .on("keydown", (ev, d) => (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), alternarPais(d.p.iso3)));
+      const ordenados = d3.sort(dados, (d) => -d.r);
+      g.selectAll("circle.simb").data(ordenados).join("circle").attr("class", "simb")
+        .attr("cx", (d) => d.x).attr("cy", (d) => d.y).attr("r", (d) => d.r)
+        .attr("fill", (d) => (d.v > 0 ? COR.exportador : COR.importador)).attr("fill-opacity", opacidade)
+        .attr("stroke", (d) => (d.p.iso3 === pais ? COR.tinta : COR.superficie))
+        .attr("stroke-width", (d) => (d.p.iso3 === pais ? 2 : 1))
+        .attr("tabindex", 0).attr("role", "button")
+        .attr("aria-label", (d) => `${d.p.nome}: ${fmtV(en, d.v, true)} ${UNIDADE[en]}`)
+        .call(eventosPais);
+      // alvos maiores e invisíveis para símbolos pequenos (área de clique de ao menos 16px)
+      g.selectAll("circle.alvo").data(ordenados.filter((d) => d.r < 8)).join("circle").attr("class", "alvo")
+        .attr("cx", (d) => d.x).attr("cy", (d) => d.y).attr("r", 8).attr("fill", "transparent").call(eventosPais);
+
+      // rótulos diretos: os maiores valores e o país selecionado
+      const n = largura < 600 ? 5 : 9;
+      const chave = ["USA", "CHN", "RUS", "SAU", "BRA", "IRN", "IND"];
+      const candidatos = d3.sort(dados.filter(ativo), (d) => -Math.abs(d.v)).slice(0, n);
+      for (const iso of chave) {
+        const d = dados.find((d) => d.p.iso3 === iso);
+        if (d && ativo(d) && !candidatos.includes(d)) candidatos.push(d);
+      }
+      const sel = dados.find((d) => d.p.iso3 === pais);
+      if (sel && !candidatos.includes(sel)) candidatos.push(sel);
+      const rotulos = posicionarRotulos(
+        candidatos.map((d) => ({x: d.x, y: d.y, r: d.r, dono: d.p.iso3, texto: `${d.p.curto} ${fmtCurto(en, d.v)}`,
+          prioridade: d === sel ? 1e12 : chave.includes(d.p.iso3) ? 1e9 + Math.abs(d.v) : Math.abs(d.v), sel: d === sel})),
+        {largura, altura, fonte: 12, obstaculos: dados.filter((d) => d.r >= 7).map((d) => ({x: d.x, y: d.y, r: d.r * 0.85, dono: d.p.iso3}))}
+      );
+      g.append("g").attr("class", "rotulos").selectAll("text").data(rotulos).join("text")
+        .attr("x", (d) => d.lx).attr("y", (d) => d.ly).attr("dy", "0.35em").attr("text-anchor", (d) => d.anchor)
+        .attr("font-weight", (d) => (d.sel ? 700 : 500)).text((d) => d.texto);
+
+      // legenda de tamanho no oceano Austral (canto inferior esquerdo)
+      const refs = en === "petroleo" ? [1000, 5000, 10000] : [20, 100, 200];
+      const lx = Math.max(12, largura * 0.06) + raio(refs[2]);
+      const ly = altura - 10;
+      const leg = svg.append("g").attr("class", "legenda-tamanho").attr("aria-hidden", "true");
+      leg.selectAll("circle").data(refs).join("circle").attr("cx", lx).attr("cy", (v) => ly - raio(v)).attr("r", raio)
+        .attr("fill", "none").attr("stroke", COR.mudo).attr("stroke-width", 1);
+      leg.selectAll("line").data(refs).join("line").attr("x1", lx).attr("x2", lx + raio(refs[2]) + 8)
+        .attr("y1", (v) => ly - 2 * raio(v)).attr("y2", (v) => ly - 2 * raio(v)).attr("stroke", COR.mudo).attr("stroke-dasharray", "1 2");
+      leg.selectAll("text").data(refs).join("text").attr("x", lx + raio(refs[2]) + 11).attr("y", (v) => ly - 2 * raio(v)).attr("dy", "0.35em")
+        .text((v, i) => `${fmt0(v * ESCALA[en])}${i === 2 ? ` ${UNIDADE_CURTA[en]}` : ""}`);
+      return svg.node();
+    }
+  </script>
+  <script id="215" type="module">
+    const medidaMapaEntrada = Inputs.radio(
+      new Map([["Saldo no ano final", "saldo"], ["Variação no período", "variacao"]]),
+      {label: "Medida do mapa", value: "saldo"}
+    );
+  </script>
+  <script id="220" type="module">
+    const medidaMapa = view(medidaMapaEntrada);
+  </script>
+  <script id="230" type="module">
+    figura({
+      id: "visao-mapa",
+      numero: "①",
+      titulo: medidaMapa === "saldo" ? `Saldo líquido de ${NOME_EN[energetico]} em ${anos[1]}` : `Variação do saldo de ${NOME_EN[energetico]}, ${anos[0]}→${anos[1]}`,
+      subtitulo: medidaMapa === "saldo"
+        ? `Produção menos consumo, em ${UNIDADE[energetico]}. A área do círculo é proporcional ao valor; azul exporta mais do que consome, vermelho importa.`
+        : `Saldo de ${anos[1]} menos saldo de ${anos[0]}, em ${UNIDADE[energetico]}. Azul: o saldo aumentou (exporta mais ou importa menos); vermelho: diminuiu.`,
+      legenda: legenda(medidaMapa === "saldo"
+        ? [{cor: COR.exportador, rotulo: "exportador líquido"}, {cor: COR.importador, rotulo: "importador líquido"}, {cor: COR.tinta, forma: "anel", rotulo: "país selecionado"}]
+        : [{cor: COR.exportador, rotulo: "saldo aumentou"}, {cor: COR.importador, rotulo: "saldo diminuiu"}, {cor: COR.tinta, forma: "anel", rotulo: "país selecionado"}]),
+      corpo: mapaSaldo({en: energetico, t0: anos[0], t1: anos[1], medida: medidaMapa, pais, filtro: filtroPC, largura: width}),
+      fonte: html`Fonte: ANP, Anuário Estatístico 2026, Tabelas ${energetico === "petroleo" ? "1.2 e 1.3" : "1.7 e 1.8"} (dados do Statistical Review of World Energy 2026). Ficam fora do mapa os países cujo consumo a ANP agrega por região: ${semConsumo(energetico).join(", ")}.`
+    })
+  </script>
+  <script id="250" type="module">
+    // ③ Dispersão: saldo no ano inicial (x) × saldo no ano final (y). Acima da diagonal, o saldo aumentou.
+    function dispersaoSaldos({en, t0, t1, pais, filtro, largura}) {
+      const lado = Math.min(largura, 600);
+      const m = {top: 18, right: 18, bottom: 46, left: 58};
+      const k = ESCALA[en];
+      const dados = paises.flatMap((p) => {
+        const s0 = saldo(en, p.iso3, t0);
+        const s1 = saldo(en, p.iso3, t1);
+        return s0 == null || s1 == null ? [] : [{p, s0, s1, x0: s0 * k, y0: s1 * k}];
+      });
+      const [a, b] = d3.extent(dados.flatMap((d) => [d.x0, d.y0]));
+      const dominio = d3.nice(a, b, 8);
+      const x = d3.scaleLinear(dominio, [m.left, lado - m.right]);
+      const y = d3.scaleLinear(dominio, [lado - m.bottom, m.top]);
+      const ativo = (d) => !filtro || filtro.has(d.p.iso3);
+      const cor = (d) => (d.s1 > d.s0 ? COR.exportador : d.s1 < d.s0 ? COR.importador : COR.mudo);
+
+      const svg = d3.create("svg").attr("viewBox", [0, 0, lado, lado]).attr("width", lado).attr("height", lado)
+        .attr("class", "grafico").attr("role", "img")
+        .attr("aria-label", `Dispersão: saldo de ${NOME_EN[en]} em ${t0} (horizontal) e em ${t1} (vertical), por país.`);
+      // grade, eixos zero e diagonal
+      const ticks = x.ticks(6);
+      svg.append("g").attr("class", "grade").selectAll("line.v").data(ticks).join("line")
+        .attr("x1", x).attr("x2", x).attr("y1", m.top).attr("y2", lado - m.bottom);
+      svg.append("g").attr("class", "grade").selectAll("line.h").data(ticks).join("line")
+        .attr("y1", y).attr("y2", y).attr("x1", m.left).attr("x2", lado - m.right);
+      svg.append("line").attr("class", "eixo-zero").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.top).attr("y2", lado - m.bottom);
+      svg.append("line").attr("class", "eixo-zero").attr("y1", y(0)).attr("y2", y(0)).attr("x1", m.left).attr("x2", lado - m.right);
+      svg.append("line").attr("class", "diagonal").attr("x1", x(dominio[0])).attr("y1", y(dominio[0])).attr("x2", x(dominio[1])).attr("y2", y(dominio[1]));
+      const pDiag = dominio[0] + (dominio[1] - dominio[0]) * 0.2;
+      svg.append("text").attr("class", "anotacao").attr("transform", `translate(${x(pDiag) - 6},${y(pDiag) - 6}) rotate(-45)`)
+        .attr("text-anchor", "middle").text("sem mudança");
+      // quadrantes
+      const viraram = dados.filter((d) => d.s0 < 0 && d.s1 > 0).map((d) => d.p.curto);
+      const q = [
+        {x: m.left + 6, y: m.top + 12, a: "start", t: `virou exportador${viraram.length && viraram.length <= 3 ? `: ${viraram.join(", ")}` : ""}`},
+        {x: lado - m.right - 6, y: y(0) - 10, a: "end", t: "exportador nos dois anos"},
+        {x: m.left + 6, y: y(0) + 16, a: "start", t: "importador nos dois anos"},
+        {x: lado - m.right - 6, y: lado - m.bottom - 8, a: "end", t: "virou importador"}
+      ];
+      svg.append("g").attr("class", "quadrante").selectAll("text").data(q).join("text")
+        .attr("x", (d) => d.x).attr("y", (d) => d.y).attr("text-anchor", (d) => d.a).text((d) => d.t);
+      // eixos
+      const fmtEixo = (v) => (en === "petroleo" ? pt.format(",.0f")(v) : pt.format(",.0f")(v));
+      svg.append("g").attr("class", "eixo").attr("transform", `translate(0,${lado - m.bottom})`)
+        .call(d3.axisBottom(x).ticks(6).tickFormat(fmtEixo).tickSizeOuter(0)).call((g) => g.select(".domain").remove());
+      svg.append("g").attr("class", "eixo").attr("transform", `translate(${m.left},0)`)
+        .call(d3.axisLeft(y).ticks(6).tickFormat(fmtEixo).tickSizeOuter(0)).call((g) => g.select(".domain").remove());
+      svg.append("text").attr("class", "titulo-eixo").attr("x", lado - m.right).attr("y", lado - 8).attr("text-anchor", "end")
+        .text(`Saldo em ${t0} (${UNIDADE[en]}) →`);
+      svg.append("text").attr("class", "titulo-eixo").attr("transform", `translate(14,${m.top}) rotate(-90)`).attr("text-anchor", "end")
+        .text(`↑ Saldo em ${t1}`);
+      // pontos
+      const pontos = svg.append("g").selectAll("circle").data(d3.sort(dados, (d) => (d.p.iso3 === pais ? 1 : 0))).join("circle")
+        .attr("cx", (d) => x(d.x0)).attr("cy", (d) => y(d.y0)).attr("r", (d) => (d.p.iso3 === pais ? 6 : 4.5))
+        .attr("fill", cor).attr("fill-opacity", (d) => (!ativo(d) ? 0.08 : pais && d.p.iso3 !== pais ? 0.35 : 0.9))
+        .attr("stroke", (d) => (d.p.iso3 === pais || d.p.sancionado ? COR.tinta : COR.superficie))
+        .attr("stroke-width", (d) => (d.p.iso3 === pais ? 2.2 : d.p.sancionado ? 1.4 : 1.5));
+      // rótulos: sancionados, grandes atores e o selecionado
+      const chave = new Set(["USA", "CHN", "IND", "SAU", "BRA", "CAN", "IRQ", "NOR", "JPN", "RUS", "IRN", "VEN"]);
+      if (pais) chave.add(pais);
+      const rot = posicionarRotulos(
+        dados.filter((d) => chave.has(d.p.iso3) && ativo(d)).map((d) => ({x: x(d.x0), y: y(d.y0), r: 6, dono: d.p.iso3, texto: d.p.curto, prioridade: d.p.iso3 === pais ? 1e9 : Math.abs(d.s1) + Math.abs(d.s0), sel: d.p.iso3 === pais})),
+        {largura: lado, altura: lado, fonte: 12,
+          obstaculos: dados.map((d) => ({x: x(d.x0), y: y(d.y0), r: 5, dono: d.p.iso3})),
+          retangulos: q.map((d) => {
+            const w = d.t.length * 11.5 * 0.58;
+            const x0 = d.a === "start" ? d.x : d.x - w;
+            return {x0, x1: x0 + w, y0: d.y - 10, y1: d.y + 4};
+          })}
+      );
+      svg.append("g").attr("class", "rotulos").selectAll("text").data(rot).join("text")
+        .attr("x", (d) => d.lx).attr("y", (d) => d.ly).attr("dy", "0.35em").attr("text-anchor", (d) => d.anchor)
+        .attr("font-weight", (d) => (d.sel ? 700 : 500)).text((d) => d.texto);
+      // camada de interação: ponto mais próximo (Voronoi), raio de 24px
+      const delaunay = d3.Delaunay.from(dados, (d) => x(d.x0), (d) => y(d.y0));
+      svg.append("rect").attr("x", m.left).attr("y", m.top).attr("width", lado - m.left - m.right).attr("height", lado - m.top - m.bottom)
+        .attr("fill", "transparent")
+        .on("pointermove", (ev) => {
+          const [px, py] = d3.pointer(ev);
+          const i = delaunay.find(px, py);
+          const d = dados[i];
+          if (Math.hypot(x(d.x0) - px, y(d.y0) - py) > 24) return dica.esconder(), (ev.currentTarget.style.cursor = "default");
+          ev.currentTarget.style.cursor = "pointer";
+          dica.mostrar(ev, dicaPais(d.p.iso3, en, t0, t1));
+        })
+        .on("pointerleave", () => dica.esconder())
+        .on("click", (ev) => {
+          const [px, py] = d3.pointer(ev);
+          const d = dados[delaunay.find(px, py)];
+          if (Math.hypot(x(d.x0) - px, y(d.y0) - py) <= 24) alternarPais(d.p.iso3);
+        });
+      return svg.node();
+    }
+  </script>
+  <script id="260" type="module">
+    figura({
+      id: "visao-dispersao",
+      numero: "③",
+      titulo: `Quem mudou de posição: saldo de ${NOME_EN[energetico]} em ${anos[0]} e em ${anos[1]}`,
+      subtitulo: `Cada ponto é um país. Na diagonal, o saldo não mudou; acima dela, aumentou (exporta mais ou importa menos); abaixo, diminuiu. Contorno preto: alvos de sanções (Rússia, Irã e Venezuela).`,
+      legenda: legenda([
+        {cor: COR.exportador, rotulo: "saldo aumentou"},
+        {cor: COR.importador, rotulo: "saldo diminuiu"},
+        {cor: COR.tinta, forma: "anel", rotulo: "sancionado ou selecionado"}
+      ]),
+      corpo: dispersaoSaldos({en: energetico, t0: anos[0], t1: anos[1], pais, filtro: filtroPC, largura: width}),
+      fonte: "Fonte: ANP, Anuário Estatístico 2026, Tabelas 1.2, 1.3, 1.7 e 1.8. A proposta previa cruzar saldo com ganho estimado; a troca está explicada no capítulo 2."
+    })
+  </script>
+  <script id="270" type="text/markdown">
+    <div class="caixas narrativa">
+    <div class="caixa">
+
+    **O que refutaria estas hipóteses?** H1 cai se a substituição do gás russo tiver vindo sobretudo de Noruega, Catar ou corte de demanda — e o corte de demanda pesou mais que o GNL americano. H3 cai se os saldos dos países sancionados tiverem caído de forma relevante — e não caíram.
+
+    </div>
+    <div class="caixa">
+
+    **Leituras concorrentes.** *Realista:* toda potência hegemônica protege rotas e mercados; nada aqui é específico dos EUA. *De mercado:* o boom do xisto americano é anterior às guerras e responde a preço e tecnologia. *Agência dos demais atores:* foi a Rússia que invadiu a Ucrânia e cortou o gás, e foi o Irã que fechou Ormuz.
+
+    </div>
+    </div>
+  </script>
+  <script id="300" type="text/markdown">
+    <div class="capitulo" id="quem-paga">
+
+    ## 2. Quem paga
+
+    </div>
+    <div class="narrativa">
+
+    <span class="tag hipotese">hipótese</span> **H4 — Custo assimétrico.** Importadores líquidos pagam o choque, e exportadores com rota livre são compensados.
+
+    <span class="tag dado">dado</span> A renda estimada multiplica o saldo de petróleo de cada ano pela diferença entre o Brent médio do ano e o de 2021. Somada de 2022 a 2025, ela dá ${fmtBiTexto(fatos.renda.SAU)} à Arábia Saudita, ${fmtBiTexto(fatos.renda.RUS)} à Rússia e ${fmtBiTexto(fatos.renda.CAN)} ao Canadá, e tira ${fmtBiTexto(fatos.renda.CHN)} da China, ${fmtBiTexto(fatos.renda.IND)} da Índia e ${fmtBiTexto(fatos.renda.JPN)} do Japão. Os EUA ficam perto de zero (${fmtBi(fatos.renda.USA)}): ainda importavam em 2022, o ano de preço mais alto, e só passaram a exportar em 2023.
+
+    <span class="tag inferencia">inferência</span> A estimativa mostra a assimetria, mas não pode testá-la: como a renda é o próprio saldo multiplicado pela variação do preço, exportadores sempre "ganham" quando o preço sobe. Por isso a dispersão ③ não cruza mais saldo com ganho — a relação seria uma reta por construção — e passou a comparar o saldo antes e depois. Um teste independente de H4 exige receitas efetivas, como o valor exportado no UN Comtrade, que incorpora os descontos do petróleo sancionado.
+
+    ${passo("Ver nas barras: renda estimada 2021→2025", {energetico: "petroleo", anos: [2021, 2025], pais: null, medida: "renda", entrada: medidaBarrasEntrada, rolar: "#visao-barras"})}
+
+    <span class="tag hipotese">hipótese</span> **H6 — China como alvo indireto (exploratória).** O bloqueio ao Irã e o fechamento de Ormuz pesam mais sobre a China, maior importadora líquida, do que sobre os EUA, hoje exportadores líquidos.
+
+    <span class="tag dado">dado</span> Em 2025, o saldo de petróleo da China foi de ${fmt1(fatos.chn.s25 / 1000)} milhões de b/d, e o dos EUA, de +${fmt1(fatos.eua.s25 / 1000)}. O déficit chinês cresceu ${fmtPctAbs(varPct(fatos.chn.s21, fatos.chn.s25))} desde 2021.
+
+    <span class="tag inferencia">inferência</span> A exposição é assimétrica, mas H6 continua exploratória: sem a origem das importações chinesas (UN Comtrade) e sem os volumes de 2026, não dá para medir quanto do petróleo que passa por Ormuz ia para a China.
+
+    ${passo("Ver no perfil: destacar a China", {energetico: "petroleo", pais: "CHN", rolar: "#visao-perfil"})}
+
+    </div>
+  </script>
+  <script id="310" type="module">
+    // ④ Barras divergentes: ganhos e perdas entre t0 e t1 (renda estimada ou variação do saldo)
+    function barrasDivergentes({en, t0, t1, medida, pais, filtro, largura}) {
+      const usaRenda = medida === "renda" && en === "petroleo";
+      const valor = (iso) => {
+        if (usaRenda) return renda(iso, t0, t1);
+        const s0 = saldo(en, iso, t0);
+        const s1 = saldo(en, iso, t1);
+        return s0 == null || s1 == null ? null : (s1 - s0) * ESCALA[en];
+      };
+      const todos = paises.map((p) => ({p, v: valor(p.iso3)})).filter((d) => d.v != null && d.v !== 0);
+      const n = largura < 600 ? 16 : 24;
+      let dados = d3.sort(todos, (d) => -Math.abs(d.v)).slice(0, n);
+      const sel = todos.find((d) => d.p.iso3 === pais);
+      if (sel && !dados.includes(sel)) dados.push(sel);
+      dados = d3.sort(dados, (d) => -d.v);
+      const alturaBarra = 18;
+      const passoY = alturaBarra + 4;
+      const m = {top: 30, right: 70, bottom: 8, left: 70};
+      const altura = m.top + m.bottom + dados.length * passoY;
+      const x = d3.scaleLinear(d3.extent([0, ...dados.map((d) => d.v)]), [m.left, largura - m.right]).nice();
+      const fmtValor = usaRenda ? (v) => `${v >= 0 ? "+" : "−"}${fmt1(Math.abs(v))}` : (v) => fmtCurto(en, v / ESCALA[en]);
+      const ativo = (d) => !filtro || filtro.has(d.p.iso3);
+
+      const svg = d3.create("svg").attr("viewBox", [0, 0, largura, altura]).attr("width", largura).attr("height", altura)
+        .attr("class", "grafico").attr("role", "img")
+        .attr("aria-label", `Barras: ${usaRenda ? "renda estimada" : "variação do saldo"} entre ${t0} e ${t1}, ${dados.length} países com maiores valores absolutos.`);
+      svg.append("g").attr("class", "grade").selectAll("line").data(x.ticks(6)).join("line")
+        .attr("x1", x).attr("x2", x).attr("y1", m.top - 4).attr("y2", altura - m.bottom);
+      svg.append("g").attr("class", "eixo").attr("transform", `translate(0,${m.top - 4})`)
+        .call(d3.axisTop(x).ticks(largura < 600 ? 4 : 6).tickFormat((v) => pt.format(",")(v)).tickSizeOuter(0))
+        .call((g) => g.select(".domain").remove());
+      const linhas = svg.append("g").selectAll("g").data(dados).join("g")
+        .attr("transform", (d, i) => `translate(0,${m.top + i * passoY})`)
+        .attr("opacity", (d) => (!ativo(d) ? 0.15 : pais && d.p.iso3 !== pais ? 0.45 : 1))
+        .attr("tabindex", 0).attr("role", "button").attr("aria-label", (d) => `${d.p.nome}: ${fmtValor(d.v)}`)
+        .style("cursor", "pointer")
+        .on("pointerenter pointermove focus", (ev, d) => dica.mostrar(ev, dicaPais(d.p.iso3, usaRenda ? "petroleo" : en, t0, t1)))
+        .on("pointerleave blur", () => dica.esconder())
+        .on("click", (ev, d) => alternarPais(d.p.iso3))
+        .on("keydown", (ev, d) => (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), alternarPais(d.p.iso3)));
+      linhas.append("rect").attr("x", m.left - 66).attr("width", largura - m.left - m.right + 132).attr("height", passoY).attr("y", -2).attr("fill", "transparent");
+      linhas.append("path").attr("d", (d) => barraArredondada(x(0), x(d.v), 0, alturaBarra))
+        .attr("fill", (d) => (d.v > 0 ? COR.exportador : COR.importador));
+      // nome do país do lado oposto ao da barra; valor na ponta
+      linhas.append("text").attr("class", "rotulo-pais").attr("x", (d) => (d.v > 0 ? x(0) - 6 : x(0) + 6)).attr("y", alturaBarra / 2).attr("dy", "0.35em")
+        .attr("text-anchor", (d) => (d.v > 0 ? "end" : "start")).attr("font-weight", (d) => (d.p.iso3 === pais ? 700 : 400))
+        .text((d) => d.p.curto + (d.p.sancionado ? " •" : ""));
+      linhas.append("text").attr("class", "rotulo-valor").attr("x", (d) => (d.v > 0 ? x(d.v) + 5 : x(d.v) - 5)).attr("y", alturaBarra / 2).attr("dy", "0.35em")
+        .attr("text-anchor", (d) => (d.v > 0 ? "start" : "end")).text((d) => fmtValor(d.v));
+      svg.append("line").attr("class", "eixo-zero").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.top - 4).attr("y2", altura - m.bottom);
+      return svg.node();
+    }
+  </script>
+  <script id="315" type="module">
+    const medidaBarrasEntrada = Inputs.radio(
+      new Map([["Renda estimada (US$ bilhões, só petróleo)", "renda"], ["Variação do saldo (volume)", "volume"]]),
+      {label: "Medida das barras", value: "renda"}
+    );
+  </script>
+  <script id="320" type="module">
+    const medidaBarras = view(medidaBarrasEntrada);
+  </script>
+  <script id="330" type="module">
+    (() => {
+      const usaRenda = medidaBarras === "renda" && energetico === "petroleo";
+      return figura({
+        id: "visao-barras",
+        numero: "④",
+        titulo: usaRenda ? `Quem ganhou e quem pagou com o preço do petróleo, ${anos[0]}→${anos[1]}` : `Ganhos e perdas de saldo de ${NOME_EN[energetico]}, ${anos[0]}→${anos[1]}`,
+        subtitulo: usaRenda
+          ? `Renda estimada, em US$ bilhões acumulados: soma, de ${anos[0] + 1} a ${anos[1]}, de saldo × (Brent do ano − Brent de ${anos[0]}) × 365 dias. Não desconta o petróleo sancionado vendido abaixo do Brent.`
+          : `Saldo de ${anos[1]} menos saldo de ${anos[0]}, em ${UNIDADE[energetico]}.${medidaBarras === "renda" ? " A renda estimada só existe para o petróleo: as tabelas da ANP não trazem preço do gás." : ""}`,
+        legenda: legenda(usaRenda
+          ? [{cor: COR.exportador, rotulo: "ganhou renda"}, {cor: COR.importador, rotulo: "pagou mais"}]
+          : [{cor: COR.exportador, rotulo: "saldo aumentou"}, {cor: COR.importador, rotulo: "saldo diminuiu"}]),
+        corpo: barrasDivergentes({en: energetico, t0: anos[0], t1: anos[1], medida: medidaBarras, pais, filtro: filtroPC, largura: width}),
+        fonte: `Os ${width < 600 ? 16 : 24} países com maiores valores absolutos (e o país selecionado, se houver). • alvo de sanções. Fontes: ANP, Anuário Estatístico 2026, Tabelas 1.2, 1.3, 1.5, 1.7 e 1.8.`
+      });
+    })()
+  </script>
+  <script id="340" type="module">
+    // ⑦ Coordenadas paralelas: perfil de petróleo de cada país, com brushing por eixo.
+    // Desenha uma vez; destaque do país e limpeza do filtro chegam por ouvintes do estado (sem redesenhar, para não perder os brushes).
+    function coordenadasParalelas({t0, t1, largura, invalidation}) {
+      const dados = paises.flatMap((p) => {
+        const l0 = linha("petroleo", p.iso3, t0);
+        const l1 = linha("petroleo", p.iso3, t1);
+        if (l0?.saldo == null || l1?.saldo == null || l1.ref == null || !l1.cons) return [];
+        return [{iso3: p.iso3, p, res: l1.res ?? 0, resNa: l1.res == null, s1: l1.saldo / 1000, ds: (l1.saldo - l0.saldo) / 1000,
+          rc: l1.ref / l1.cons, renda: renda(p.iso3, t0, t1)}];
+      });
+      const eixos = [
+        {chave: "res", rotulo: "Reservas provadas", unidade: "bilhões de barris", escala: d3.scaleSqrt, f: pt.format(",.0f")},
+        {chave: "s1", rotulo: `Saldo ${t1}`, unidade: "milhões de b/d", escala: d3.scaleLinear, f: pt.format(",.0f")},
+        {chave: "ds", rotulo: `Δ saldo ${t0}→${t1}`, unidade: "milhões de b/d", escala: d3.scaleLinear, f: pt.format(",.1f")},
+        {chave: "rc", rotulo: `Refino ÷ consumo ${t1}`, unidade: "razão", escala: d3.scaleLinear, f: pt.format(",.1f")},
+        {chave: "renda", rotulo: `Renda ${t0}→${t1}`, unidade: "US$ bilhões", escala: d3.scaleLinear, f: pt.format(",.0f")}
+      ];
+      const L = Math.max(largura, 680);
+      const m = {top: 56, right: 56, bottom: 16, left: 56};
+      const altura = 440;
+      const xE = d3.scalePoint(eixos.map((e) => e.chave), [m.left, L - m.right]);
+      const y = new Map(eixos.map((e) => [e.chave, e.escala(e.chave === "res" ? [0, d3.max(dados, (d) => d.res)] : d3.extent(dados, (d) => d[e.chave]), [altura - m.bottom, m.top]).nice()]));
+      const caminho = (d) => d3.line()(eixos.map((e) => [xE(e.chave), y.get(e.chave)(d[e.chave])]));
+      const corLinha = (d) => (d.s1 > 0 ? COR.exportador : COR.importador);
+
+      const svg = d3.create("svg").attr("viewBox", [0, 0, L, altura]).attr("width", L).attr("height", altura)
+        .attr("class", "grafico").attr("role", "img")
+        .attr("aria-label", `Coordenadas paralelas: perfil de petróleo de ${dados.length} países em cinco eixos. Arraste sobre um eixo para filtrar.`);
+      const gLinhas = svg.append("g").attr("fill", "none");
+      const linhas = gLinhas.selectAll("path").data(dados).join("path")
+        .attr("d", caminho).attr("stroke", corLinha).attr("stroke-width", 1.4).attr("stroke-opacity", 0.5)
+        .attr("stroke-linejoin", "round");
+      const alvos = svg.append("g").attr("fill", "none").selectAll("path").data(dados).join("path")
+        .attr("d", caminho).attr("stroke", "transparent").attr("stroke-width", 9).style("cursor", "pointer")
+        .on("pointerenter pointermove", (ev, d) => {
+          dica.mostrar(ev, html`${dicaPais(d.iso3, "petroleo", t0, t1)}<div class="dica-nota">Reservas ${d.resNa ? "não discriminadas (≈0)" : `${fmt1(d.res)} bi barris`} · refino ÷ consumo ${fmt2(d.rc)}</div>`);
+          linhas.filter((l) => l === d).attr("stroke-width", 2.6).attr("stroke-opacity", 1).raise();
+        })
+        .on("pointerleave", (ev, d) => (dica.esconder(), estilizar()))
+        .on("click", (ev, d) => alternarPais(d.iso3));
+      const rotuloSel = svg.append("text").attr("class", "rotulo-sel").attr("dy", "0.35em");
+
+      // eixos e brushes
+      const selecoes = new Map();
+      let programatico = false;
+      const passa = (d) => [...selecoes].every(([c, [a, b]]) => d[c] >= a && d[c] <= b);
+      function estilizar() {
+        const sel = estado.get("pais");
+        linhas.attr("stroke", (d) => (d.iso3 === sel ? COR.tinta : selecoes.size && !passa(d) ? COR.neutro : corLinha(d)))
+          .attr("stroke-opacity", (d) => (d.iso3 === sel ? 1 : selecoes.size && !passa(d) ? 0.25 : sel ? 0.35 : 0.55))
+          .attr("stroke-width", (d) => (d.iso3 === sel ? 2.6 : 1.4));
+        linhas.filter((d) => d.iso3 === sel).raise();
+        const d = dados.find((d) => d.iso3 === sel);
+        rotuloSel.attr("x", L - m.right + 6).attr("y", d ? y.get("renda")(d.renda) : -99).text(d ? d.p.curto : "");
+      }
+      const gEixos = svg.append("g").selectAll("g").data(eixos).join("g").attr("transform", (e) => `translate(${xE(e.chave)},0)`);
+      gEixos.each(function (e) {
+        const g = d3.select(this);
+        g.call(d3.axisLeft(y.get(e.chave)).ticks(5).tickFormat(e.f).tickSizeOuter(0)).attr("class", "eixo eixo-pc");
+        g.append("text").attr("class", "titulo-eixo-pc").attr("y", m.top - 34).attr("text-anchor", "middle").text(e.rotulo);
+        g.append("text").attr("class", "unidade-eixo-pc").attr("y", m.top - 20).attr("text-anchor", "middle").text(e.unidade);
+        const brush = d3.brushY().extent([[-12, m.top], [12, altura - m.bottom]])
+          .on("start brush end", ({selection, type}) => {
+            if (selection) {
+              const [a, b] = selection.map(y.get(e.chave).invert);
+              selecoes.set(e.chave, [Math.min(a, b), Math.max(a, b)]);
+            } else selecoes.delete(e.chave);
+            estilizar();
+            if (type === "end" && !programatico) estado.set("filtroPC", selecoes.size ? new Set(dados.filter(passa).map((d) => d.iso3)) : null);
+          });
+        g.append("g").attr("class", "brush").call(brush);
+        e.limpar = () => g.select(".brush").call(brush.move, null);
+      });
+      // zero dos eixos com sinal
+      for (const c of ["s1", "ds", "renda"]) {
+        svg.append("line").attr("class", "eixo-zero-pc").attr("x1", xE(c) - 12).attr("x2", xE(c) + 12)
+          .attr("y1", y.get(c)(0)).attr("y2", y.get(c)(0));
+      }
+      estado.on("perfil", (k, v) => {
+        if (k === "pais") estilizar();
+        if (k === "filtroPC" && v === null && selecoes.size) {
+          programatico = true;
+          eixos.forEach((e) => e.limpar());
+          programatico = false;
+        }
+      });
+      invalidation.then(() => {
+        estado.on("perfil", null);
+        if (selecoes.size) estado.set("filtroPC", null);
+      });
+      estilizar();
+      return svg.node();
+    }
+  </script>
+  <script id="350" type="module">
+    figura({
+      id: "visao-perfil",
+      numero: "⑦",
+      titulo: `Perfil de petróleo dos países, ${anos[0]}→${anos[1]}`,
+      subtitulo: "Cada linha é um país. Arraste sobre um ou mais eixos para filtrar; o filtro vale para o mapa, a dispersão e as barras. Clique numa linha para destacar o país.",
+      legenda: legenda([
+        {cor: COR.exportador, forma: "linha", rotulo: `exportador em ${anos[1]}`},
+        {cor: COR.importador, forma: "linha", rotulo: `importador em ${anos[1]}`},
+        {cor: COR.tinta, forma: "linha", rotulo: "país selecionado"}
+      ]),
+      corpo: coordenadasParalelas({t0: anos[0], t1: anos[1], largura: width, invalidation}),
+      rolagem: true,
+      fonte: "Escala de raiz quadrada no eixo das reservas. Países sem reservas discriminadas na Tabela 1.1 aparecem com zero. Fontes: ANP, Anuário Estatístico 2026, Tabelas 1.1 a 1.5."
+    })
+  </script>
+  <script id="360" type="text/markdown">
+    <div class="caixas narrativa">
+    <div class="caixa">
+
+    **O que refutaria estas hipóteses?** H4 cai se não houver relação entre posição líquida e ganho — o que a estimativa contábil, por construção, não consegue mostrar; o teste depende de receitas efetivas. H6 cai se a China tiver reduzido a dependência do petróleo que passa por Ormuz, o que exige os dados de origem das importações.
+
+    </div>
+    <div class="caixa">
+
+    **Leituras concorrentes.** *De mercado:* a alta de preço premia quem produz, seja qual for a política; a assimetria não precisa de intenção. *Realista:* a China diversifica fornecedores (Rússia, Irã com desconto) justamente para reduzir essa exposição.
+
+    </div>
+    </div>
+  </script>
+  <script id="400" type="text/markdown">
+    <div class="capitulo" id="quem-manda">
+
+    ## 3. Quem manda
+
+    </div>
+    <div class="narrativa">
+
+    <span class="tag hipotese">hipótese</span> **H2 — Continuidade de Estado, mudança de método.** A expansão exportadora dos EUA é anterior às guerras e atravessa governos; o que muda em 2025 é o método, com a "dominância energética" como política declarada (Ordem Executiva 14213, de fevereiro de 2025) e mais ações unilaterais e bilaterais — tarifas, isenções, a cobrança anunciada para escoltar navios em Ormuz — do que multilaterais.
+
+    <span class="tag dado">dado</span> A produção de petróleo dos EUA cresceu ${fmtPctAbs(varPct(fatos.eua.p16, fatos.eua.p19))} entre 2016 e 2019, no primeiro governo Trump, e ${fmtPctAbs(varPct(fatos.eua.p21, fatos.eua.p24))} entre 2021 e 2024, no governo Biden. O saldo de gás passou de ${fmt0(fatos.eua.g16)} bilhões de m³ em 2016 para +${fmt0(fatos.eua.g25)} em 2025, sem quebra na troca de governo.
+
+    <span class="tag inferencia">inferência</span> A continuidade, primeira parte de H2, é sustentada pelos volumes (visão ②). A mudança de método depende da linha do tempo: ${resumoH2.texto}
+
+    <span class="tag hipotese">hipótese</span> **H3, segunda parte.** As sanções foram suspensas quando o preço ameaçou a economia americana: depois de tarifar a Índia por comprar petróleo russo (agosto de 2025), os EUA liberaram essas compras em março de 2026, uma semana depois do ataque ao Irã. Os dois eventos estão no calendário abaixo.
+
+    </div>
+  </script>
+  <script id="405" type="module">
+    // resumo da proporção de tipos de ação antes e depois de jan/2025 (ações com participação dos EUA)
+    const resumoH2 = (() => {
+      const corte = new Date(Date.UTC(2025, 0, 1));
+      const base = eventos.filter((e) => e.eua);
+      const antes = base.filter((e) => e.data < corte);
+      const depois = base.filter((e) => e.data >= corte);
+      const parcela = (v, t) => v.filter((e) => e.tipo === t).length / v.length;
+      return {
+        antes, depois,
+        texto: `na linha do tempo revisada (${eventos.length} eventos), as decisões multilaterais com participação dos EUA caem de ${fmtPct0(parcela(antes, "multilateral"))} das ações antes de 2025 (${antes.length} eventos) para ${fmtPct0(parcela(depois, "multilateral"))} desde janeiro de 2025 (${depois.length} eventos). Com tão poucos eventos antes de 2025, reclassificar um único deles já muda a significância estatística: é um indício, não uma prova. O resultado também é sensível ao critério de inclusão dos eventos e ao fato de 2026 ser um ano de guerra aberta, que naturalmente produz ações militares e negociações.`
+      };
+    })();
+  </script>
+  <script id="410" type="module">
+    // ⑤ Calendário do Brent com eventos codificados por tipo de ação, mais a linha do preço com brush de período.
+    // Desenha uma vez; período e tipos chegam por ouvintes do estado (para não perder o brush).
+    function calendarioBrent({desde, largura, invalidation}) {
+      const dias = brent.filter((d) => d.data.getUTCFullYear() >= desde);
+      const anosCal = d3.range(desde, 2027);
+      const L = Math.max(largura, 700);
+      const m = {left: 42, right: 10};
+      const cel = Math.floor((L - m.left - m.right) / 53);
+      const faixa = 24;
+      const grade = cel * 5;
+      const alturaAno = faixa + grade + 12;
+      const topo = 18;
+      const alturaCal = topo + anosCal.length * alturaAno;
+      const cor = d3.scaleThreshold(LIMIARES_BRENT, RAMPA);
+      const semana = (d) => d3.utcMonday.count(d3.utcYear(d), d);
+      const diaSemana = (d) => (d.getUTCDay() + 6) % 7;
+      const evs = eventos.filter((e) => e.pregao && e.pregao.getUTCFullYear() >= desde);
+
+      const svg = d3.create("svg").attr("viewBox", [0, 0, L, alturaCal]).attr("width", L).attr("height", alturaCal)
+        .attr("class", "grafico calendario").attr("role", "img")
+        .attr("aria-label", `Calendário do preço diário do Brent de ${desde} a ${fmtData(dias[dias.length - 1].data)}, com ${evs.length} eventos. Lista de eventos na tabela ao fim da página.`);
+      // meses (posições do primeiro ano exibido, aproximadas para os demais)
+      svg.append("g").attr("class", "meses").selectAll("text").data(d3.utcMonths(new Date(Date.UTC(desde, 0, 1)), new Date(Date.UTC(desde, 11, 31))))
+        .join("text").attr("x", (d) => m.left + semana(d) * cel + 2).attr("y", 11).text((d) => MESES[d.getUTCMonth()].slice(0, 3));
+      const gAno = svg.selectAll("g.ano").data(anosCal).join("g").attr("class", "ano")
+        .attr("transform", (a, i) => `translate(${m.left},${topo + i * alturaAno})`);
+      gAno.append("text").attr("class", "ano-rotulo").attr("x", -8).attr("y", faixa + grade / 2).attr("dy", "0.35em").attr("text-anchor", "end").text((a) => a);
+      const celulas = gAno.append("g").selectAll("rect").data((a) => dias.filter((d) => d.data.getUTCFullYear() === a)).join("rect")
+        .attr("x", (d) => semana(d.data) * cel).attr("y", (d) => faixa + diaSemana(d.data) * cel)
+        .attr("width", cel - 1).attr("height", cel - 1).attr("rx", 1.5).attr("fill", (d) => cor(d.preco))
+        .on("pointerenter pointermove", (ev, d) => {
+          const i = dias.indexOf(d);
+          const ant = dias[i - 1];
+          dica.mostrar(ev, html`<div class="dica-titulo">${fmtData(d.data)}</div><div>Brent: <b>US$ ${fmt2(d.preco)}</b>${ant ? html` (${fmtSinal1((d.preco / ant.preco - 1) * 100)}% no dia)` : ""}</div>`);
+        })
+        .on("pointerleave", () => dica.esconder());
+      // divisórias de mês (espaço em branco entre os meses)
+      const caminhoMes = (t) => {
+        const d = diaSemana(t);
+        const w = semana(t);
+        if (d === 0) return `M${w * cel - 0.5},${faixa}V${faixa + grade}`;
+        if (d >= 5) return `M${(w + 1) * cel - 0.5},${faixa}V${faixa + grade}`;
+        return `M${(w + 1) * cel - 0.5},${faixa}V${faixa + d * cel - 0.5}H${w * cel - 0.5}V${faixa + grade}`;
+      };
+      gAno.append("g").selectAll("path").data((a) => d3.utcMonths(new Date(Date.UTC(a, 1, 1)), new Date(Date.UTC(a, 11, 31))))
+        .join("path").attr("class", "divisoria-mes").attr("d", caminhoMes);
+      // eventos: marcador na faixa acima da grade, ligado à célula do 1º pregão
+      const tam = Math.max(13, Math.min(17, cel));
+      const porAno = d3.group(evs, (e) => e.pregao.getUTCFullYear());
+      for (const [a, lista] of porAno) {
+        let ultimo = -Infinity;
+        for (const e of d3.sort(lista, (e) => e.pregao)) {
+          const xCel = semana(e.pregao) * cel + cel / 2;
+          e._x = Math.max(xCel, ultimo + tam + 1);
+          e._xCel = xCel;
+          e._yCel = faixa + diaSemana(e.pregao) * cel;
+          ultimo = e._x;
+        }
+      }
+      const gEv = gAno.append("g").selectAll("g").data((a) => porAno.get(a) ?? []).join("g").attr("class", "evento")
+        .attr("tabindex", 0).attr("role", "img").attr("aria-label", (e) => `Evento ${e.num}: ${e.evento}, ${fmtData(e.data)}, ${ROTULO_TIPO[e.tipo]}`)
+        .on("pointerenter pointermove focus", (ev, e) => dica.mostrar(ev, dicaEvento(e)))
+        .on("pointerleave blur", () => dica.esconder());
+      gEv.append("rect").attr("class", "celula-evento").attr("x", (e) => e._xCel - cel / 2 - 0.5).attr("y", (e) => e._yCel - 0.5)
+        .attr("width", cel).attr("height", cel).attr("rx", 2);
+      gEv.append("path").attr("class", "guia-evento").attr("d", (e) => `M${e._x},${faixa / 2 + tam / 2}L${e._xCel},${e._yCel}`);
+      gEv.append("path").attr("transform", (e) => `translate(${e._x},${faixa / 2})`)
+        .attr("d", (e) => d3.symbol(FORMA[e.tipo], tam * tam * (e.tipo === "multilateral" ? 0.5 : 0.62))())
+        .attr("fill", (e) => COR[e.tipo]).attr("stroke", COR.superficie).attr("stroke-width", 1.5);
+      gEv.append("text").attr("class", "num-evento").attr("x", (e) => e._x).attr("y", faixa / 2).attr("dy", "0.35em")
+        .style("fill", (e) => TINTA_NO_TIPO[e.tipo]).text((e) => e.num);
+
+      // linha do preço com brush (define o período compartilhado)
+      const alturaV = 120;
+      const xV = d3.scaleUtc([new Date(Date.UTC(desde, 0, 1)), new Date(Date.UTC(2026, 11, 31))], [m.left, m.left + 53 * cel]);
+      const yV = d3.scaleLinear([0, d3.max(dias, (d) => d.preco)], [alturaV - 40, 8]).nice();
+      const svgV = d3.create("svg").attr("viewBox", [0, 0, L, alturaV]).attr("width", L).attr("height", alturaV)
+        .attr("class", "grafico").attr("role", "img").attr("aria-label", "Linha do preço diário do Brent; arraste para escolher um período.");
+      svgV.append("g").attr("class", "grade").selectAll("line").data(yV.ticks(3)).join("line")
+        .attr("x1", m.left).attr("x2", m.left + 53 * cel).attr("y1", yV).attr("y2", yV);
+      svgV.append("g").attr("class", "eixo").attr("transform", `translate(${m.left},0)`)
+        .call(d3.axisLeft(yV).ticks(3).tickSizeOuter(0)).call((g) => g.select(".domain").remove());
+      svgV.append("g").attr("class", "eixo").attr("transform", `translate(0,${alturaV - 40})`)
+        .call(d3.axisBottom(xV).ticks(d3.utcYear.every(1)).tickFormat(d3.utcFormat("%Y")).tickSizeOuter(0));
+      svgV.append("path").datum(dias).attr("fill", "none").attr("stroke", COR.exportador).attr("stroke-width", 1.5)
+        .attr("d", d3.line((d) => xV(d.data), (d) => yV(d.preco)));
+      const marcasV = svgV.append("g").selectAll("path").data(evs).join("path")
+        .attr("transform", (e) => `translate(${xV(e.pregao)},${alturaV - 12})`)
+        .attr("d", (e) => d3.symbol(FORMA[e.tipo], 46)()).attr("fill", (e) => COR[e.tipo]).attr("stroke", COR.superficie);
+      svgV.append("text").attr("class", "titulo-eixo").attr("x", m.left).attr("y", 6).attr("dy", "0.35em").text("US$/barril");
+      let programatico = false;
+      const brush = d3.brushX().extent([[m.left, 4], [m.left + 53 * cel, alturaV - 22]])
+        .on("end", ({selection}) => {
+          if (programatico) return;
+          if (!selection) return estado.set("periodo", null);
+          const [d0, d1] = selection.map(xV.invert);
+          estado.set("periodo", [d0, d1]);
+          const a0 = Math.max(2016, d0.getUTCFullYear());
+          const a1 = Math.min(2025, d1.getUTCFullYear());
+          if (a1 > a0) estado.set("anos", [a0, a1]);
+        });
+      const gBrush = svgV.append("g").attr("class", "brush").call(brush);
+
+      function atualizar() {
+        const per = estado.get("periodo");
+        const tps = estado.get("tipos");
+        const dentro = (d) => !per || (d >= per[0] && d <= per[1]);
+        celulas.attr("opacity", (d) => (dentro(d.data) ? 1 : 0.25));
+        const visivel = (e) => tps.has(e.tipo) && dentro(e.pregao);
+        gEv.attr("opacity", (e) => (visivel(e) ? 1 : 0.12)).style("pointer-events", (e) => (visivel(e) ? null : "none"));
+        marcasV.attr("opacity", (e) => (visivel(e) ? 1 : 0.15));
+        programatico = true;
+        gBrush.call(brush.move, per ? [xV(per[0]), xV(per[1])] : null);
+        programatico = false;
+      }
+      estado.on("calendario", (k) => (k === "periodo" || k === "tipos") && atualizar());
+      invalidation.then(() => estado.on("calendario", null));
+      atualizar();
+
+      const legendaCor = html`<div class="legenda legenda-rampa">
+        <span class="legenda-titulo">Brent, US$/barril</span>
+        ${RAMPA.map((c, i) => html`<span class="legenda-item"><span class="caixa-cor" style=${`background:${c}`}></span>${i === 0 ? `< ${LIMIARES_BRENT[0]}` : i === RAMPA.length - 1 ? `≥ ${LIMIARES_BRENT[i - 1]}` : `${LIMIARES_BRENT[i - 1]}–${LIMIARES_BRENT[i]}`}</span>`)}
+      </div>`;
+      return html`<div>${legendaCor}${svg.node()}<p class="instrucao">Arraste sobre a linha para escolher um período; clique fora da seleção para limpar.</p>${svgV.node()}</div>`;
+    }
+  </script>
+  <script id="420" type="module">
+    const calendarioCompleto = view(Inputs.toggle({label: "Mostrar desde 2016", value: false}));
+  </script>
+  <script id="430" type="module">
+    figura({
+      id: "visao-calendario",
+      numero: "⑤",
+      titulo: "O Brent pregão a pregão, com as ações que o cercaram",
+      subtitulo: "Cada célula é um pregão (segunda a sexta), com cor de um só matiz para o preço. Os números acima de cada ano marcam os eventos, com forma e cor pelo tipo de ação; passe o cursor para ver a descrição, a fonte e a variação do Brent depois do evento.",
+      legenda: legenda(TIPOS.map((t) => ({tipo: t, rotulo: ROTULO_TIPO[t]}))),
+      corpo: calendarioBrent({desde: calendarioCompleto ? 2016 : 2021, largura: width, invalidation}),
+      rolagem: true,
+      fonte: html`Preço spot Europe Brent (EIA, série RBRTE, via datasets/oil-prices), ${meta.brent_pregoes.toLocaleString("pt-BR")} pregões de 04/01/2016 a ${fmtData(new Date(meta.brent_ultimo_pregao + "T12:00:00Z"))}. O spot pode diferir dos contratos futuros citados na imprensa. Eventos: linha do tempo do autor, ${eventos.length} registros, com a codificação revisada (ver Método).`
+    })
+  </script>
+  <script id="440" type="module">
+    // O Brent depois de cada evento: variação em 20 pregões, por tipo de ação (respeita período e tipos escolhidos)
+    (() => {
+      const per = periodo;
+      const lista = eventos.filter((e) => e.var20 != null && tipos.has(e.tipo) && (!per || (e.pregao >= per[0] && e.pregao <= per[1])));
+      const largura = width;
+      const m = {top: 8, right: 16, bottom: 34, left: 170};
+      const linhaH = 46;
+      const grupos = TIPOS.filter((t) => tipos.has(t));
+      const altura = m.top + m.bottom + grupos.length * linhaH;
+      const ext = d3.extent(eventos, (e) => e.var20);
+      const x = d3.scaleLinear([Math.min(-0.05, ext[0]), Math.max(0.05, ext[1])], [m.left, largura - m.right]).nice();
+      const svg = d3.create("svg").attr("viewBox", [0, 0, largura, altura]).attr("width", largura).attr("height", altura)
+        .attr("class", "grafico").attr("role", "img").attr("aria-label", "Variação do Brent nos 20 pregões seguintes a cada evento, por tipo de ação.");
+      svg.append("g").attr("class", "grade").selectAll("line").data(x.ticks(6)).join("line")
+        .attr("x1", x).attr("x2", x).attr("y1", m.top).attr("y2", altura - m.bottom);
+      svg.append("g").attr("class", "eixo").attr("transform", `translate(0,${altura - m.bottom})`)
+        .call(d3.axisBottom(x).ticks(6).tickFormat(pt.format("+.0%")).tickSizeOuter(0)).call((g) => g.select(".domain").remove());
+      svg.append("line").attr("class", "eixo-zero").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.top).attr("y2", altura - m.bottom);
+      grupos.forEach((t, i) => {
+        const yc = m.top + i * linhaH + linhaH / 2;
+        const v = lista.filter((e) => e.tipo === t);
+        const media = d3.mean(v, (e) => e.var20);
+        const g = svg.append("g");
+        g.append("text").attr("class", "rotulo-grupo").attr("x", m.left - 12).attr("y", yc).attr("dy", "0.35em").attr("text-anchor", "end")
+          .text(`${ROTULO_TIPO[t]} (n = ${v.length})`);
+        // pontos com leve dispersão vertical determinística para não se sobreporem
+        g.selectAll("path").data(v).join("path")
+          .attr("transform", (e, j) => `translate(${x(e.var20)},${yc + ((e.num * 7) % 13) - 6})`)
+          .attr("d", d3.symbol(FORMA[t], 70)()).attr("fill", COR[t]).attr("fill-opacity", 0.85).attr("stroke", COR.superficie).attr("stroke-width", 1.5)
+          .attr("tabindex", 0).style("cursor", "default")
+          .on("pointerenter pointermove focus", (ev, e) => dica.mostrar(ev, dicaEvento(e)))
+          .on("pointerleave blur", () => dica.esconder());
+        if (media != null) {
+          g.append("line").attr("class", "media").attr("x1", x(media)).attr("x2", x(media)).attr("y1", yc - 15).attr("y2", yc + 15);
+          g.append("text").attr("class", "rotulo-media").attr("x", x(media) + 6).attr("y", yc - 12)
+            .text(`média ${fmtPct(media)}`);
+        }
+      });
+      return figura({
+        titulo: "O Brent nos 20 pregões seguintes a cada evento",
+        subtitulo: "Variação do preço entre o pregão anterior ao evento e o 20º pregão a partir dele. Respeita o período e os tipos de ação escolhidos na barra; traço preto: média do grupo.",
+        corpo: svg.node(),
+        fonte: "Correlação, não efeito causal: as janelas de eventos próximos se sobrepõem, e outros choques acontecem no mesmo intervalo. Eventos dos últimos 20 pregões da série ficam de fora."
+      });
+    })()
+  </script>
+  <script id="445" type="module">
+    const efeitoMedio = Object.fromEntries(TIPOS.map((t) => [t, d3.mean(eventos.filter((e) => e.tipo === t && e.var20 != null), (e) => e.var20)]));
+  </script>
+  <script id="450" type="text/markdown">
+    <div class="narrativa">
+
+    <span class="tag dado">dado</span> Na amostra atual, o Brent variou em média ${fmtPct(efeitoMedio.unilateral)} nos 20 pregões seguintes às ações unilaterais, ${fmtPct(efeitoMedio.bilateral)} depois das negociações bilaterais e ${fmtPct(efeitoMedio.multilateral)} depois das decisões multilaterais. <span class="tag inferencia">inferência</span> ${efeitoMedio.unilateral > efeitoMedio.bilateral ? "As médias vão na direção esperada — ações militares encarecem o petróleo, negociações o barateiam —" : "As médias não vão na direção esperada"}, mas a dispersão dentro de cada grupo é maior que a diferença entre eles, e as janelas de eventos próximos se sobrepõem. Não dá para ler essas médias como efeito de cada tipo de ação.
+
+    </div>
+  </script>
+  <script id="460" type="module">
+    // ② Linhas com faixas de governo: produção e saldo dos EUA, com o país selecionado para comparar
+    const GOVERNOS = [
+      {nome: "Obama", ini: new Date(Date.UTC(2016, 0, 1)), fim: new Date(Date.UTC(2017, 0, 20))},
+      {nome: "Trump I", ini: new Date(Date.UTC(2017, 0, 20)), fim: new Date(Date.UTC(2021, 0, 20))},
+      {nome: "Biden", ini: new Date(Date.UTC(2021, 0, 20)), fim: new Date(Date.UTC(2025, 0, 20))},
+      {nome: "Trump II", ini: new Date(Date.UTC(2025, 0, 20)), fim: new Date(Date.UTC(2026, 11, 31))}
+    ];
+    function linhasGoverno({en, pais, periodo, tipos, soEUA, largura}) {
+      const k = ESCALA[en];
+      const m = {top: 30, right: largura < 600 ? 74 : 132, bottom: 64, left: 54};
+      const altura = 380;
+      const x = d3.scaleUtc([new Date(Date.UTC(2016, 0, 1)), new Date(Date.UTC(2026, 11, 31))], [m.left, largura - m.right]);
+      const serie = (iso, campo) => ANOS.map((a) => ({data: new Date(Date.UTC(a, 6, 1)), v: linha(en, iso, a)?.[campo]})).filter((d) => d.v != null).map((d) => ({...d, v: d.v * k}));
+      const prod = serie("USA", "prod");
+      const sal = serie("USA", "saldo");
+      const outro = pais && pais !== "USA" ? serie(pais, "saldo") : [];
+      const y = d3.scaleLinear(d3.extent([0, ...prod.map((d) => d.v), ...sal.map((d) => d.v), ...outro.map((d) => d.v)]), [altura - m.bottom, m.top]).nice();
+      const svg = d3.create("svg").attr("viewBox", [0, 0, largura, altura]).attr("width", largura).attr("height", altura)
+        .attr("class", "grafico").attr("role", "img")
+        .attr("aria-label", `Linhas: produção e saldo de ${NOME_EN[en]} dos EUA de 2016 a 2025, com faixas dos governos e eventos.`);
+      // faixas de governo
+      const gGov = svg.append("g");
+      gGov.selectAll("rect").data(GOVERNOS).join("rect").attr("x", (g) => x(g.ini)).attr("width", (g) => x(g.fim) - x(g.ini))
+        .attr("y", m.top - 22).attr("height", altura - m.bottom - m.top + 22).attr("fill", (g, i) => (i % 2 ? "#f3f2ed" : "#fbfaf7"));
+      gGov.selectAll("text").data(GOVERNOS).join("text").attr("class", "rotulo-governo").attr("x", (g) => x(g.ini) + 6).attr("y", m.top - 8)
+        .text((g) => (x(g.fim) - x(g.ini) > 50 ? g.nome : ""));
+      // período escolhido no calendário
+      if (periodo) svg.append("rect").attr("class", "periodo").attr("x", x(periodo[0])).attr("width", Math.max(2, x(periodo[1]) - x(periodo[0])))
+        .attr("y", m.top).attr("height", altura - m.bottom - m.top);
+      svg.append("g").attr("class", "grade").selectAll("line").data(y.ticks(6)).join("line")
+        .attr("x1", m.left).attr("x2", largura - m.right).attr("y1", y).attr("y2", y);
+      svg.append("g").attr("class", "eixo").attr("transform", `translate(${m.left},0)`)
+        .call(d3.axisLeft(y).ticks(6).tickFormat(pt.format(",")).tickSizeOuter(0)).call((g) => g.select(".domain").remove());
+      svg.append("g").attr("class", "eixo").attr("transform", `translate(0,${altura - m.bottom})`)
+        .call(d3.axisBottom(x).ticks(d3.utcYear.every(largura < 600 ? 2 : 1)).tickFormat(d3.utcFormat("%Y")).tickSizeOuter(0));
+      svg.append("line").attr("class", "eixo-zero").attr("x1", m.left).attr("x2", largura - m.right).attr("y1", y(0)).attr("y2", y(0));
+      svg.append("text").attr("class", "titulo-eixo").attr("x", m.left).attr("y", m.top - 26).text(UNIDADE[en]);
+      const linhaG = d3.line((d) => x(d.data), (d) => y(d.v)).curve(d3.curveMonotoneX);
+      // saldo dos EUA: cor pelo sinal (azul acima de zero, vermelho abaixo), com gradiente no cruzamento
+      const id = `grad-saldo-${Math.random().toString(36).slice(2)}`;
+      const grad = svg.append("defs").append("linearGradient").attr("id", id).attr("gradientUnits", "userSpaceOnUse")
+        .attr("x1", 0).attr("x2", 0).attr("y1", y.range()[1]).attr("y2", y.range()[0]);
+      const z = (y(0) - y.range()[1]) / (y.range()[0] - y.range()[1]);
+      grad.selectAll("stop").data([[0, COR.exportador], [z, COR.exportador], [z, COR.importador], [1, COR.importador]]).join("stop")
+        .attr("offset", (d) => d[0]).attr("stop-color", (d) => d[1]);
+      if (outro.length) svg.append("path").datum(outro).attr("fill", "none").attr("stroke", COR.mudo).attr("stroke-width", 2).attr("d", linhaG);
+      svg.append("path").datum(prod).attr("fill", "none").attr("stroke", COR.tinta).attr("stroke-width", 2).attr("d", linhaG);
+      svg.append("path").datum(sal).attr("fill", "none").attr("stroke", `url(#${id})`).attr("stroke-width", 2.5).attr("d", linhaG);
+      for (const [s, c] of [[prod, () => COR.tinta], [sal, (d) => (d.v >= 0 ? COR.exportador : COR.importador)], [outro, () => COR.mudo]]) {
+        svg.append("g").selectAll("circle").data(s).join("circle").attr("cx", (d) => x(d.data)).attr("cy", (d) => y(d.v)).attr("r", 3.5)
+          .attr("fill", c).attr("stroke", COR.superficie).attr("stroke-width", 1.5);
+      }
+      // rótulos no fim das linhas
+      const fim = (s, t) => (s.length ? [{y: y(s[s.length - 1].v), t}] : []);
+      const rot = [...fim(prod, "Produção dos EUA"), ...fim(sal, "Saldo dos EUA"), ...fim(outro, `Saldo: ${curto(pais)}`)];
+      rot.sort((a, b) => a.y - b.y);
+      for (let i = 1; i < rot.length; ++i) rot[i].y = Math.max(rot[i].y, rot[i - 1].y + 14);
+      svg.append("g").attr("class", "rotulos").selectAll("text").data(rot).join("text")
+        .attr("x", x(new Date(Date.UTC(2025, 6, 1))) + 8).attr("y", (d) => d.y).attr("dy", "0.35em").text((d) => (largura < 600 ? d.t.replace(" dos EUA", "") : d.t));
+      // anotação de crescimento por governo (produção)
+      const pv = (a) => prod.find((d) => d.data.getUTCFullYear() === a)?.v;
+      const notas = [[2016, 2019, "Trump I"], [2021, 2024, "Biden"]].map(([a, b]) => ({a, b, v: pv(b) / pv(a) - 1}));
+      svg.append("g").attr("class", "anotacao").selectAll("text").data(notas).join("text")
+        .attr("x", (d) => x(new Date(Date.UTC(d.b, 6, 1)))).attr("y", (d) => y(pv(d.b)) - 12).attr("text-anchor", "middle")
+        .text((d) => `${fmtPct(d.v)} (${d.a}→${d.b})`);
+      // eventos (faixa abaixo do eixo)
+      const evs = eventos.filter((e) => tipos.has(e.tipo) && (!soEUA || e.eua) && (!periodo || (e.pregao >= periodo[0] && e.pregao <= periodo[1])));
+      const yEv = altura - m.bottom + 34;
+      svg.append("text").attr("class", "titulo-eixo").attr("x", m.left - 8).attr("y", yEv).attr("dy", "0.35em").attr("text-anchor", "end").text("ações");
+      svg.append("g").selectAll("path").data(evs).join("path")
+        .attr("transform", (e) => `translate(${x(e.data)},${yEv + ((e.num * 5) % 9) - 4})`)
+        .attr("d", (e) => d3.symbol(FORMA[e.tipo], 60)()).attr("fill", (e) => COR[e.tipo]).attr("stroke", COR.superficie).attr("stroke-width", 1.2)
+        .attr("tabindex", 0)
+        .on("pointerenter pointermove focus", (ev, e) => dica.mostrar(ev, dicaEvento(e)))
+        .on("pointerleave blur", () => dica.esconder());
+      return svg.node();
+    }
+  </script>
+  <script id="470" type="module">
+    const soEUA = view(Inputs.toggle({label: "Só ações com participação dos EUA", value: true}));
+  </script>
+  <script id="480" type="module">
+    figura({
+      id: "visao-linhas",
+      numero: "②",
+      titulo: `Produção e saldo de ${NOME_EN[energetico]} dos EUA, 2016–2025, por governo`,
+      subtitulo: `Em ${UNIDADE[energetico]}; um ponto por ano (média anual). A linha do saldo muda de vermelho para azul quando os EUA passam a exportar mais do que consomem. Abaixo do eixo, as ações da linha do tempo${periodo ? " no período escolhido" : ""}.${pais && pais !== "USA" ? ` Em cinza, o saldo de ${nome(pais)}.` : " Escolha um país para compará-lo."}`,
+      legenda: legenda([
+        {cor: COR.tinta, forma: "linha", rotulo: "produção dos EUA"},
+        {cor: COR.exportador, forma: "linha", rotulo: "saldo positivo"},
+        {cor: COR.importador, forma: "linha", rotulo: "saldo negativo"},
+        ...(pais && pais !== "USA" ? [{cor: COR.mudo, forma: "linha", rotulo: `saldo: ${nome(pais)}`}] : []),
+        ...TIPOS.map((t) => ({tipo: t, rotulo: t}))
+      ]),
+      corpo: linhasGoverno({en: energetico, pais, periodo, tipos, soEUA, largura: width}),
+      fonte: `Fontes: ANP, Anuário Estatístico 2026, Tabelas ${energetico === "petroleo" ? "1.2 e 1.3" : "1.7 e 1.8"}; linha do tempo do autor.`
+    })
+  </script>
+  <script id="490" type="module">
+    // Indicador de H2: proporção de cada tipo de ação antes e depois de jan/2025 (barras segmentadas de 100%)
+    (() => {
+      const corte = new Date(Date.UTC(2025, 0, 1));
+      const base = eventos.filter((e) => !soEUA || e.eua);
+      const grupos = [
+        {rotulo: "Antes de 2025", ev: base.filter((e) => e.data < corte)},
+        {rotulo: "Desde jan/2025", ev: base.filter((e) => e.data >= corte)}
+      ];
+      const largura = width;
+      const m = {top: 6, right: 12, bottom: 6, left: 130};
+      const h = 28;
+      const passoY = 44;
+      const altura = m.top + m.bottom + grupos.length * passoY;
+      const x = d3.scaleLinear([0, 1], [m.left, largura - m.right]);
+      const svg = d3.create("svg").attr("viewBox", [0, 0, largura, altura]).attr("width", largura).attr("height", altura)
+        .attr("class", "grafico").attr("role", "img")
+        .attr("aria-label", grupos.map((g) => `${g.rotulo}: ${TIPOS.map((t) => `${t} ${fmtPct0(g.ev.filter((e) => e.tipo === t).length / g.ev.length)}`).join(", ")}`).join("; "));
+      grupos.forEach((g, i) => {
+        const y0 = m.top + i * passoY;
+        svg.append("text").attr("class", "rotulo-grupo").attr("x", m.left - 10).attr("y", y0 + h / 2).attr("dy", "0.35em").attr("text-anchor", "end")
+          .text(`${g.rotulo} (n = ${g.ev.length})`);
+        let acum = 0;
+        for (const t of TIPOS) {
+          const n = g.ev.filter((e) => e.tipo === t).length;
+          const p = n / g.ev.length;
+          if (!n) continue;
+          const xa = x(acum) + (acum > 0 ? 1 : 0);
+          const xb = x(acum + p) - (acum + p < 0.9999 ? 1 : 0);
+          svg.append("rect").attr("x", xa).attr("y", y0).attr("width", Math.max(0, xb - xa)).attr("height", h).attr("rx", 4).attr("fill", COR[t])
+            .on("pointerenter pointermove", (ev) => dica.mostrar(ev, html`<div class="dica-titulo">${g.rotulo}</div><div>${ROTULO_TIPO[t]}: <b>${n}</b> de ${g.ev.length} (${fmtPct0(p)})</div>`))
+            .on("pointerleave", () => dica.esconder());
+          if (xb - xa > 46) svg.append("text").attr("class", "rotulo-segmento").attr("x", xa + 8).attr("y", y0 + h / 2).attr("dy", "0.35em")
+            .style("fill", TINTA_NO_TIPO[t]).text(fmtPct0(p));
+          acum += p;
+        }
+      });
+      return figura({
+        titulo: "Indicador de H2: tipos de ação antes e depois de janeiro de 2025",
+        subtitulo: `Parcela de cada tipo nas ações da linha do tempo${soEUA ? " com participação dos EUA" : ""}. H2 prevê menos decisões multilaterais a partir de 2025; é refutada se a proporção se mantiver.`,
+        legenda: legenda(TIPOS.map((t) => ({tipo: t, rotulo: ROTULO_TIPO[t]}))),
+        corpo: svg.node(),
+        fonte: `Linha do tempo com ${eventos.length} eventos, codificados às cegas pelo autor e por um revisor independente (Claude Opus): kappa de Cohen de 0,72 no tipo de ação e de 0,77 na participação dos EUA. As divergências foram resolvidas pelas definições do protocolo (ver Método).`
+      });
+    })()
+  </script>
+  <script id="495" type="text/markdown">
+    <div class="caixas narrativa">
+    <div class="caixa">
+
+    **O que refutaria estas hipóteses?** H2 cai se a proporção de cada tipo de ação permanecer estável antes e depois de janeiro de 2025. A segunda parte de H3 cai se as sanções tiverem sido mantidas nos momentos de preço alto — a isenção à Índia em março de 2026, uma semana depois do ataque ao Irã, aponta na direção contrária.
+
+    </div>
+    <div class="caixa">
+
+    **Leituras concorrentes.** *Realista:* a guerra aberta de 2026 produziria ações unilaterais e negociações sob qualquer governo; a mudança pode ser do contexto, não do método. *Institucional:* o multilateralismo energético (AIE, G7) segue ativo — a maior liberação de estoques da história, em março de 2026, foi multilateral.
+
+    </div>
+    </div>
+  </script>
+  <script id="500" type="text/markdown">
+    <div class="capitulo" id="brasil">
+
+    ## 4. O lugar do Brasil
+
+    </div>
+    <div class="narrativa">
+
+    <span class="tag hipotese">hipótese</span> **H5 — Brasil na periferia.** O Brasil amplia a exportação de óleo cru e segue importando derivados, sobretudo diesel, comprado dos dois lados dos conflitos; a tarifa americana de 50% sobre produtos brasileiros (julho de 2025) isentou petróleo e derivados.
+
+    <span class="tag dado">dado</span> A exportação líquida de petróleo foi multiplicada por ${fmt1(fatos.brasil.exp25 / fatos.brasil.exp16)} entre 2016 e 2025. Entre 2021 e 2025, a produção cresceu ${fmtPctAbs(varPct(fatos.brasil.prod21, fatos.brasil.prod25))}, mas a capacidade de refino ficou praticamente parada (${fmt0(fatos.brasil.ref21)} para ${fmt0(fatos.brasil.ref25)} mil b/d). Em 2025, ${fmtPct1(fatos.brasil.dependencia25)} do diesel ofertado no país era importado, o maior nível da série; ${fmtPct0(fatos.brasil.rus)} desse diesel veio da Rússia e ${fmtPct0(fatos.brasil.eua)}, dos EUA.
+
+    <span class="tag inferencia">inferência</span> O resultado é misto. A importação líquida de derivados caiu ${fmtPctAbs(varPct(fatos.brasil.der21, fatos.brasil.der25))} desde 2021, o que contraria H5; a de diesel subiu ${fmtPctAbs(varPct(fatos.brasil.dieselImp21, fatos.brasil.dieselImp25))}, o que a sustenta. Como o refino não acompanhou a extração, o critério de refutação não é atingido. No Sankey abaixo, o país compra cerca de ${fmt0(fatos.brasil.dieselMilBd)} mil b/d de diesel e vende cerca de ${fmt0(fatos.brasil.cruMilBd)} mil b/d de óleo cru — inclusive para os mesmos EUA e a mesma Índia que lhe vendem diesel.
+
+    </div>
+  </script>
+  <script id="510" type="module">
+    // ⑥ Sankey do Brasil: origens do diesel importado → Brasil → destinos do petróleo exportado (2025, mil b/d)
+    import {sankey as d3Sankey, sankeyLinkHorizontal} from "npm:d3-sankey";
+    function sankeyBrasil({pais, largura}) {
+      const L = Math.max(largura, 720);
+      const altura = 480;
+      const m = {top: 30, right: 200, bottom: 10, left: 190};
+      const topo = (lista, chave, n) => {
+        const ord = d3.sort(lista, (d) => -d[chave]);
+        const resto = d3.sum(ord.slice(n), (d) => d[chave]);
+        return [...ord.slice(0, n), ...(resto > 0 ? [{pais: "Outros", iso3: "", [chave]: resto, outros: true}] : [])];
+      };
+      const origens = topo(brasil.diesel_origem_2025, "mil_bd", 6);
+      const destinos = topo(brasil.cru_destino, "mil_bd_2025", 10);
+      const nos = [
+        ...origens.map((d) => ({id: `o-${d.pais}`, nome: d.outros ? "Outros" : curto(d.iso3) || d.pais, iso3: d.iso3, lado: "origem"})),
+        {id: "BRA", nome: "Brasil", iso3: "BRA", lado: "centro"},
+        ...destinos.map((d) => ({id: `d-${d.pais}`, nome: d.outros ? "Outros" : curto(d.iso3) || d.pais, iso3: d.iso3, lado: "destino"}))
+      ];
+      const ligacoes = [
+        ...origens.map((d) => ({source: `o-${d.pais}`, target: "BRA", value: d.mil_bd, produto: "diesel"})),
+        ...destinos.map((d) => ({source: "BRA", target: `d-${d.pais}`, value: d.mil_bd_2025, produto: "cru"}))
+      ];
+      const {nodes, links} = d3Sankey().nodeId((d) => d.id).nodeWidth(12).nodePadding(14).nodeSort(null)
+        .extent([[m.left, m.top], [L - m.right, altura - m.bottom]])({nodes: nos.map((d) => ({...d})), links: ligacoes.map((d) => ({...d}))});
+      const total = (produto) => d3.sum(links.filter((l) => l.produto === produto), (l) => l.value);
+      const totDiesel = total("diesel");
+      const totCru = total("cru");
+      const destaque = (l) => pais && (l.source.iso3 === pais || l.target.iso3 === pais);
+      const svg = d3.create("svg").attr("viewBox", [0, 0, L, altura]).attr("width", L).attr("height", altura)
+        .attr("class", "grafico").attr("role", "img")
+        .attr("aria-label", `Sankey: em 2025 o Brasil importou ${fmt0(totDiesel)} mil b/d de diesel e exportou ${fmt0(totCru)} mil b/d de petróleo.`);
+      svg.append("text").attr("class", "titulo-coluna").attr("x", m.left - 8).attr("y", 12).attr("text-anchor", "end").text("Origem do diesel importado");
+      svg.append("text").attr("class", "titulo-coluna").attr("x", L - m.right + 8).attr("y", 12).text("Destino do petróleo exportado");
+      svg.append("g").attr("fill", "none").selectAll("path").data(links).join("path")
+        .attr("d", sankeyLinkHorizontal())
+        .attr("stroke", (l) => (l.produto === "diesel" ? COR.importador : COR.exportador))
+        .attr("stroke-opacity", (l) => (pais ? (destaque(l) ? 0.75 : 0.15) : 0.4))
+        .attr("stroke-width", (l) => Math.max(1, l.width))
+        .on("pointerenter pointermove", (ev, l) => {
+          const outro = l.produto === "diesel" ? l.source : l.target;
+          const tot = l.produto === "diesel" ? totDiesel : totCru;
+          dica.mostrar(ev, html`<div class="dica-titulo">${l.produto === "diesel" ? `Diesel: ${outro.nome} → Brasil` : `Petróleo: Brasil → ${outro.nome}`}</div>
+            <div><b>${fmt0(l.value)} mil b/d</b> em 2025 (${fmtPct0(l.value / tot)} do total)</div>`);
+        })
+        .on("pointerleave", () => dica.esconder())
+        .on("click", (ev, l) => {
+          const outro = l.produto === "diesel" ? l.source : l.target;
+          if (outro.iso3) alternarPais(outro.iso3);
+        });
+      svg.append("g").selectAll("rect").data(nodes).join("rect")
+        .attr("x", (d) => d.x0).attr("y", (d) => d.y0).attr("width", (d) => d.x1 - d.x0).attr("height", (d) => Math.max(1, d.y1 - d.y0))
+        .attr("fill", (d) => (d.iso3 && d.iso3 === pais ? COR.tinta : d.lado === "centro" ? COR.tinta2 : COR.mudo));
+      const rot = svg.append("g").attr("class", "rotulos").selectAll("text").data(nodes.filter((d) => d.lado !== "centro")).join("text")
+        .attr("x", (d) => (d.lado === "origem" ? d.x0 - 6 : d.x1 + 6)).attr("y", (d) => (d.y0 + d.y1) / 2).attr("dy", "0.35em")
+        .attr("text-anchor", (d) => (d.lado === "origem" ? "end" : "start")).attr("font-weight", (d) => (d.iso3 && d.iso3 === pais ? 700 : 400));
+      rot.append("tspan").text((d) => d.nome);
+      rot.append("tspan").attr("class", "valor").text((d) => {
+        const v = d.lado === "origem" ? d.sourceLinks.concat(d.targetLinks).reduce((s, l) => s + l.value, 0) : d.targetLinks.reduce((s, l) => s + l.value, 0);
+        const tot = d.lado === "origem" ? totDiesel : totCru;
+        return ` ${fmt0(v)} (${fmtPct0(v / tot)})`;
+      });
+      const br = nodes.find((d) => d.id === "BRA");
+      svg.append("text").attr("class", "rotulo-centro").attr("x", (br.x0 + br.x1) / 2).attr("y", br.y0 - 8).attr("text-anchor", "middle").text("Brasil");
+      return svg.node();
+    }
+  </script>
+  <script id="520" type="module">
+    figura({
+      id: "visao-sankey",
+      numero: "⑥",
+      titulo: "O Brasil entre os blocos: compra diesel dos dois lados e vende óleo cru",
+      subtitulo: "Em mil barris por dia, 2025. A largura de cada faixa é proporcional ao volume; o diesel foi convertido de m³ para barris. São dois produtos diferentes no mesmo diagrama: a comparação é de volume, não de valor.",
+      legenda: legenda([
+        {cor: COR.importador, forma: "quadrado", rotulo: "diesel importado"},
+        {cor: COR.exportador, forma: "quadrado", rotulo: "petróleo exportado"}
+      ]),
+      corpo: sankeyBrasil({pais, largura: width}),
+      rolagem: true,
+      fonte: "Fontes: ANP, Anuário Estatístico 2026, Tabela 2.59 (importação de óleo diesel por procedência, 2025) e Tabela 2.57 (exportação de petróleo por destino, 2025)."
+    })
+  </script>
+  <script id="530" type="module">
+    // Visões auxiliares do capítulo Brasil: duas séries anuais lado a lado (unidades diferentes, sem eixo duplo)
+    (() => {
+      const larg = width < 700 ? width : Math.floor((width - 24) / 2);
+      const m = {top: 24, right: 84, bottom: 30, left: 44};
+      const altura = 250;
+      const x = d3.scaleLinear([2016, 2025], [m.left, larg - m.right]);
+      function grafico(series, {formato, rotuloEixo, dominio, destaqueMax}) {
+        const y = d3.scaleLinear(dominio ?? [0, d3.max(series.flatMap((s) => s.valores), (d) => d.v)], [altura - m.bottom, m.top]).nice();
+        const svg = d3.create("svg").attr("viewBox", [0, 0, larg, altura]).attr("width", larg).attr("height", altura).attr("class", "grafico");
+        svg.append("g").attr("class", "grade").selectAll("line").data(y.ticks(5)).join("line").attr("x1", m.left).attr("x2", larg - m.right).attr("y1", y).attr("y2", y);
+        svg.append("g").attr("class", "eixo").attr("transform", `translate(${m.left},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(formato).tickSizeOuter(0)).call((g) => g.select(".domain").remove());
+        svg.append("g").attr("class", "eixo").attr("transform", `translate(0,${altura - m.bottom})`).call(d3.axisBottom(x).ticks(larg < 400 ? 4 : 9).tickFormat(d3.format("d")).tickSizeOuter(0));
+        svg.append("text").attr("class", "titulo-eixo").attr("x", m.left).attr("y", 10).text(rotuloEixo);
+        for (const s of series) {
+          svg.append("path").datum(s.valores).attr("fill", "none").attr("stroke", s.cor).attr("stroke-width", 2).attr("d", d3.line((d) => x(d.ano), (d) => y(d.v)));
+          svg.append("g").selectAll("circle").data(s.valores).join("circle").attr("cx", (d) => x(d.ano)).attr("cy", (d) => y(d.v)).attr("r", 3.5)
+            .attr("fill", s.cor).attr("stroke", COR.superficie).attr("stroke-width", 1.5)
+            .on("pointerenter pointermove", (ev, d) => dica.mostrar(ev, html`<div class="dica-titulo">${s.nome}, ${d.ano}</div><div><b>${formato(d.v)}</b> ${s.unidade}</div>`))
+            .on("pointerleave", () => dica.esconder());
+          const u = s.valores[s.valores.length - 1];
+          svg.append("text").attr("class", "rotulo-linha").attr("x", x(u.ano) + 8).attr("y", y(u.v)).attr("dy", "0.35em").text(s.rotulo);
+          if (destaqueMax) {
+            const mx = d3.greatest(s.valores, (d) => d.v);
+            svg.append("text").attr("class", "anotacao").attr("x", x(mx.ano)).attr("y", y(mx.v) - 10).attr("text-anchor", "middle").text(`máximo: ${pt.format(".1%")(mx.v)} (${mx.ano})`);
+          }
+        }
+        return svg.node();
+      }
+      const s = brasil.serie;
+      const g1 = grafico([
+        {nome: "Exportação líquida de petróleo", rotulo: "petróleo (exp. líquida)", cor: COR.exportador, unidade: "mil m³/dia", valores: s.map((d) => ({ano: d.ano, v: d.export_liq_petroleo}))},
+        {nome: "Importação líquida de derivados", rotulo: "derivados (imp. líquida)", cor: COR.importador, unidade: "mil m³/dia", valores: s.map((d) => ({ano: d.ano, v: d.import_liq_derivados}))}
+      ], {formato: pt.format(",.0f"), rotuloEixo: "mil m³/dia"});
+      const g2 = grafico([
+        {nome: "Diesel importado / oferta de diesel", rotulo: "importado", cor: COR.importador, unidade: "da oferta (produção + importação)", valores: s.map((d) => ({ano: d.ano, v: d.diesel_dependencia}))}
+      ], {formato: pt.format(".0%"), rotuloEixo: "% da oferta de diesel", dominio: [0, 0.3], destaqueMax: true});
+      return html`<div class="lado-a-lado">
+        ${figura({titulo: "Exporta cru, importa derivados", subtitulo: "Exportação líquida de petróleo e importação líquida de derivados, em mil m³/dia.", corpo: g1, fonte: "Fonte: ANP, Anuário Estatístico 2026, Tabela 2.64."})}
+        ${figura({titulo: "A dependência do diesel importado", subtitulo: "Importação de diesel sobre a oferta (produção + importação).", corpo: g2, fonte: "Fonte: ANP, Anuário Estatístico 2026, Tabelas 2.43 e 2.60."})}
+      </div>`;
+    })()
+  </script>
+  <script id="540" type="text/markdown">
+    <div class="caixas narrativa">
+    <div class="caixa">
+
+    **O que refutaria esta hipótese?** H5 cai se o refino crescer no ritmo da extração e a importação de derivados cair de forma sustentada. Desde 2021 o refino está parado e a importação de diesel subiu; a queda da importação líquida de derivados, porém, é um sinal na direção contrária.
+
+    </div>
+    <div class="caixa">
+
+    **Leituras concorrentes.** *De mercado:* exportar cru e importar diesel pode ser simplesmente a alocação mais barata, dado o custo de novas refinarias. *Política:* a isenção de petróleo e derivados na tarifa de 50% sugere que os EUA também dependem desse fluxo — a dependência não é de mão única.
+
+    </div>
+    </div>
+  </script>
+  <script id="600" type="text/markdown">
+    <div class="capitulo" id="metodo">
+
+    ## Método, limitações e dados
+
+    </div>
+
+    **Dados.** Anuário Estatístico 2026 da ANP, dados abertos (2016–2025): reservas, produção e consumo de petróleo e gás, capacidade de refino e preços (Tabelas 1.1 a 1.8, com dados do *Statistical Review of World Energy 2026*, do Energy Institute) e a conta externa brasileira (Tabelas 2.43, 2.57, 2.59, 2.60 e 2.64). Petróleo em mil barris por dia (inclui LGN), exibido em milhões de b/d; gás em bilhões de m³ por ano. Brent spot diário da EIA até ${fmtData(new Date(meta.brent_ultimo_pregao + "T12:00:00Z"))}. Geometrias Natural Earth 1:110m. Arquivos gerados em ${meta.gerado_em} a partir de ${Object.values(meta.fontes_anp).every((v) => v === "oficial") ? "CSVs oficiais da ANP" : "uma transcrição das tabelas da ANP, a substituir pelos CSVs oficiais (ver README do repositório)"}.
+
+    **Transformações.** Saldo líquido = produção − consumo. A ANP agrega alguns países em "Outros" ou em sub-regiões. Quando falta a produção de um país que consome (${comProducaoNula("petroleo").size} casos no petróleo, como Japão, Coreia do Sul e Alemanha), ela é tratada como zero, o que superestima o déficit dos que produzem um pouco, como a Turquia. Quando falta o consumo de um produtor (${semConsumo("petroleo").length} casos no petróleo, como Nigéria, Angola e Líbia), o saldo fica indefinido e o país sai das visões de saldo. A renda estimada é contábil: saldo × (Brent do ano − Brent do ano inicial) × 365, sem os descontos do petróleo sancionado.
+
+    **Linha do tempo.** ${eventos.length} eventos com data, ator, conflito, instrumento e tipo de ação — *multilateral* (decisão em foro com três ou mais Estados ou em organização internacional), *negociação bilateral* e *ação unilateral* (de um Estado ou coalizão sem mandato multilateral). Os rótulos seguem o foro e a forma da decisão, não o número de Estados envolvidos: ação militar conjunta sem mandato é unilateral, e propor, rejeitar ou anunciar é ato de uma só parte. O autor codificou os ${eventos.length} eventos às cegas; um modelo de linguagem (Claude Opus, da Anthropic), que havia feito a codificação preliminar, serviu de revisor. A concordância foi substancial: kappa de Cohen de 0,72 no tipo de ação (34 de 41 eventos iguais) e de 0,77 na participação dos EUA (37 de 41). As 10 divergências foram resolvidas pelas definições do protocolo, com decisão final do autor. As duas codificações e cada decisão estão em <code>prep/codificacao_kappa.csv</code>, e <code>prep/kappa.py</code> refaz o cálculo e os recortes abaixo.
+
+    **Critério de inclusão.** Entram ações de Estados, coalizões ou organizações internacionais entre 24/02/2022 e 17/11/2026, de três classes: (1) ações militares dos dois conflitos ou com efeito declarado sobre petróleo e gás; (2) decisões sobre petróleo e gás — sanções, tetos de preço, tarifas e isenções, cotas de produção, estoques e controle de rotas; (3) marcos de negociação — tréguas, cúpulas, propostas e recusas. Cada evento precisa de fonte identificável. Ficam de fora movimentos de mercado sem decisão de um Estado e declarações sem ato. A lista não é um censo, e sim uma seleção orientada por esse critério, e o resultado de H2 depende dela: a queda das decisões multilaterais com participação dos EUA aparece em todos os recortes, mas só é estatisticamente significativa quando as ações militares entram. Com os 41 eventos, a parcela cai de 43% para 5% (Fisher, p = 0,042); só com os eventos ligados aos dois conflitos, de 50% para 6% (p = 0,046); sem as ações militares, de 50% para 7% (p = 0,061); só com sanções, tarifas, isenções e estoques, de 50% para 12% (p = 0,25).
+
+    **Limitações.** Os volumes param em 2025; os efeitos de 2026 aparecem só no preço. Ainda não estão incorporadas as importações de gás da UE por origem (Eurostat), as importações de petróleo da China por origem (UN Comtrade) nem o diesel de 2026 (Comex Stat): H1 é testada por ordem de grandeza, e H6 segue exploratória. A estimativa de renda não testa H4 (ver capítulo 2). A independência entre as duas codificações da linha do tempo é parcial: o autor codificou descrições redigidas pelo revisor.
+
+    **Mudança em relação à proposta.** A dispersão ③ cruzaria saldo com ganho estimado, mas o ganho é calculado a partir do próprio saldo: os pontos cairiam numa reta por construção, e a visão não poderia refutar H4. Ela passou a comparar o saldo no início e no fim do período, que testa H1, H3 e H6.
+
+    **Uso de IA.** A página foi construída com apoio do Claude Opus (Anthropic): leitura automatizada das tabelas da ANP, script de preparação dos dados, código das sete visões e da publicação, redação de 30 dos 41 eventos e a codificação usada como revisão no kappa. O autor definiu o tema, o recorte e a lente de análise, codificou os eventos às cegas, decidiu as divergências e responde pelo conteúdo publicado. Testes automatizados conferem erros, requisições externas e interações da página.
+  </script>
+  <script id="610" type="module">
+    // Tabelas de dados: o equivalente acessível de cada visão
+    (() => {
+      const escolha = Inputs.select(new Map([
+        [`Saldo por país (${NOME_EN[energetico]}, ${anos[0]} e ${anos[1]})`, "paises"],
+        ["Eventos da linha do tempo", "eventos"],
+        ["Brasil: série anual", "brasil"]
+      ]), {label: "Tabela"});
+      const area = html`<div class="tabela-area"></div>`;
+      const desenhar = () => {
+        let t;
+        if (escolha.value === "paises") {
+          const linhas = paises.flatMap((p) => {
+            const s0 = saldo(energetico, p.iso3, anos[0]);
+            const s1 = saldo(energetico, p.iso3, anos[1]);
+            if (s0 == null || s1 == null) return [];
+            return [{País: p.nome, Região: p.regiao, Bloco: p.bloco, [`Saldo ${anos[0]}`]: s0 * ESCALA[energetico], [`Saldo ${anos[1]}`]: s1 * ESCALA[energetico],
+              Variação: (s1 - s0) * ESCALA[energetico], ...(energetico === "petroleo" ? {"Renda estimada (US$ bi)": renda(p.iso3, anos[0], anos[1])} : {})}];
+          });
+          t = Inputs.table(d3.sort(linhas, (d) => -d[`Saldo ${anos[1]}`]), {
+            format: Object.fromEntries(Object.keys(linhas[0]).filter((k) => !["País", "Região", "Bloco"].includes(k)).map((k) => [k, energetico === "petroleo" ? pt.format(",.2f") : pt.format(",.1f")])),
+            rows: 14
+          });
+        } else if (escolha.value === "eventos") {
+          t = Inputs.table(eventos.map((e) => ({Nº: e.num, Data: e.data, Evento: e.evento, Ator: e.ator, Conflito: e.conflito, Instrumento: e.instrumento, Tipo: e.tipo,
+            "Brent +20 pregões": e.var20, Codificação: e.status, Fonte: e.fonte, Link: e.url})), {
+            format: {Data: fmtData, "Brent +20 pregões": (v) => (v == null ? "—" : fmtPct(v)), Link: (u) => (u ? html`<a href=${u} target="_blank" rel="noopener">abrir</a>` : "")},
+            rows: 14
+          });
+        } else {
+          t = Inputs.table(brasil.serie.map((d) => ({Ano: String(d.ano), "Exp. líquida de petróleo (mil m³/d)": d.export_liq_petroleo, "Imp. líquida de derivados (mil m³/d)": d.import_liq_derivados,
+            "Diesel importado (mil m³)": d.diesel_import, "Diesel produzido (mil m³)": d.diesel_prod, "Diesel importado / oferta": d.diesel_dependencia})), {
+            format: {"Diesel importado / oferta": pt.format(".1%")}, rows: 12
+          });
+        }
+        area.replaceChildren(t);
+      };
+      escolha.addEventListener("input", desenhar);
+      desenhar();
+      return html`<div class="tabelas" id="tabelas">${escolha}${area}</div>`;
+    })()
+  </script>
+  <script id="620" type="text/markdown">
+    <div class="fontes">
+
+    **Referências.** ANP, *Anuário Estatístico 2026 — Dados Abertos*. EIA, *Brent Spot Price* (RBRTE), via datasets/oil-prices. Natural Earth, *Admin 0 — Countries, 1:110m*. FARRELL, H.; NEWMAN, A. L. Weaponized interdependence. *International Security*, 44(1), 2019. HARVEY, D. *O novo imperialismo*. Loyola, 2004. MARINI, R. M. *Dialética da dependência*. Vozes/CLACSO, 2000. MUNZNER, T. *Visualization Analysis and Design*. CRC Press, 2014. As fontes de cada evento estão na tabela acima.
+
+    **Ferramentas.** Observable Notebook Kit, D3.js v7 e d3-sankey; preparação dos dados em Python (pandas). Código e dados tratados abertos no repositório do projeto.
+
+    </div>
+  </script>
+</notebook>

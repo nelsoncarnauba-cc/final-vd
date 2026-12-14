@@ -52,3 +52,20 @@ for versao in ["autor", "revisor", "final"]:
     md = sum(l[f"tipo_{versao}"] == "multilateral" for l in depois)
     p = fisher(ma, len(antes) - ma, md, len(depois) - md)
     print(f"  {versao:8}: {ma}/{len(antes)} = {ma/len(antes):.0%} -> {md}/{len(depois)} = {md/len(depois):.0%}  (Fisher, p = {p:.3f})")
+
+print("\nH2 por recorte da linha do tempo (codificação final, prep/eventos.csv)")
+eventos = list(csv.DictReader(open(Path(__file__).with_name("eventos.csv"), encoding="utf-8-sig")))
+recortes = [
+    ("todos os eventos", lambda e: True),
+    ("só os ligados aos dois conflitos", lambda e: e["conflito"] in ("Rússia × Ucrânia", "EUA × Irã", "Ambos")),
+    ("sem as ações militares", lambda e: e["instrumento"] != "militar"),
+    ("só sanções, tarifas, isenções e estoques", lambda e: e["instrumento"] in ("sanção", "tarifa", "isenção", "estoques")),
+]
+for nome, filtro in recortes:
+    base = [e for e in eventos if filtro(e) and e["eua"] == "1"]
+    antes = [e for e in base if e["data"] < "2025-01-01"]
+    depois = [e for e in base if e["data"] >= "2025-01-01"]
+    ma = sum(e["tipo"] == "multilateral" for e in antes)
+    md = sum(e["tipo"] == "multilateral" for e in depois)
+    p = fisher(ma, len(antes) - ma, md, len(depois) - md)
+    print(f"  {nome:42}: {ma}/{len(antes)} = {ma/len(antes):.0%} -> {md}/{len(depois)} = {md/len(depois):.0%}  (Fisher, p = {p:.3f})")
